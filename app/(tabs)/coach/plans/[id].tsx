@@ -27,6 +27,7 @@ import {
   splitsLabel,
   toDateInput,
 } from '../../../../lib/format';
+import { plannedMiles } from '../../../../lib/mileage';
 import { planWeekOf, workoutDate } from '../../../../lib/training';
 
 const SPLIT_KINDS = [
@@ -246,6 +247,23 @@ export default function PlanEditor() {
     const highest = writtenWeeks.size > 0 ? Math.max(...writtenWeeks) : 0;
     return Array.from({ length: Math.max(highest + 1, week, 1) }, (_, index) => index + 1);
   }, [writtenWeeks, week]);
+
+  // Each week's planned mileage, low to high, for the week buttons. A workout
+  // given as a range ("4-5 mi") widens the range; rest days add nothing.
+  const weekMiles = useMemo(() => {
+    const byWeek = new Map<number, Workout[]>();
+    for (const workout of workouts) {
+      const list = byWeek.get(workout.week_number) ?? [];
+      list.push(workout);
+      byWeek.set(workout.week_number, list);
+    }
+    const labels = new Map<number, string>();
+    for (const [number, list] of byWeek) {
+      const miles = plannedMiles(list);
+      if (miles) labels.set(number, formatMileRange(miles.min, miles.max) ?? '');
+    }
+    return labels;
+  }, [workouts]);
 
   const startsOn = plan?.starts_on ?? null;
   // With no start yet, the calendar can only be used to pick one.
@@ -828,6 +846,15 @@ export default function PlanEditor() {
                   {weekRange(startsOn, number)}
                 </Text>
               ) : null}
+              <Text
+                style={[
+                  styles.weekMiles,
+                  !weekMiles.has(number) && styles.weekMilesNone,
+                  selected && styles.weekTextSelected,
+                ]}
+              >
+                {weekMiles.get(number) || '0 mi'}
+              </Text>
             </Pressable>
           );
         })}
@@ -1229,7 +1256,7 @@ const makeStyles = (c: Palette) =>
   weekChip: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: c.border,
     backgroundColor: c.surface,
@@ -1237,6 +1264,17 @@ const makeStyles = (c: Palette) =>
   weekChipSelected: { backgroundColor: c.primarySurface, borderColor: c.primary },
   weekText: { ...type.label, color: c.textMuted, textAlign: 'center' },
   weekDates: { ...type.caption, color: c.textFaint, textAlign: 'center' },
+  weekMiles: {
+    ...type.caption,
+    color: c.primary,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    paddingTop: spacing.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.border,
+  },
+  weekMilesNone: { color: c.textFaint, fontWeight: '400' },
   calendarHint: { ...type.caption, color: c.textMuted, marginTop: spacing.xs, marginBottom: spacing.md },
   calendarHintPicking: { color: c.accent, fontWeight: '700' },
   formDates: { ...type.caption, color: c.textMuted, marginTop: spacing.xs },
