@@ -67,6 +67,8 @@ export default function CoachMeetings() {
   const [runners, setRunners] = useState<Runner[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Form>('call');
+  const [showDone, setShowDone] = useState(false);
+  const [checkError, setCheckError] = useState<string | null>(null);
 
   // A call already arranged with a family, usually by text.
   const [runnerId, setRunnerId] = useState<string | null>(null);
@@ -98,12 +100,14 @@ export default function CoachMeetings() {
     setLoading(true);
 
     const [{ data }, { data: people }] = await Promise.all([
+      // A meeting stays on the list until it is checked off, so this reaches
+      // back a month for ones that went by unchecked.
       supabase
         .from('meeting_slots')
         .select(MEETING_SLOT_COLUMNS)
-        .gte('starts_at', new Date().toISOString())
+        .gte('starts_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
         .order('starts_at', { ascending: true })
-        .limit(80),
+        .limit(200),
       supabase
         .from('profiles')
         .select('id, full_name, role')
@@ -246,6 +250,23 @@ export default function CoachMeetings() {
     await load();
   }
 
+  /** Ticks a meeting off, or back on. The list updates first; a failure puts it back. */
+  async function toggleDone(slot: MeetingSlot) {
+    const doneAt = slot.done_at ? null : new Date().toISOString();
+    setCheckError(null);
+    if (doneAt && editing?.id === slot.id) resetCall();
+    setSlots((all) => all.map((s) => (s.id === slot.id ? { ...s, done_at: doneAt } : s)));
+
+    const { error: updateError } = await supabase
+      .from('meeting_slots')
+      .update({ done_at: doneAt })
+      .eq('id', slot.id);
+    if (updateError) {
+      setSlots((all) => all.map((s) => (s.id === slot.id ? { ...s, done_at: slot.done_at } : s)));
+      setCheckError(`That did not save. ${updateError.message}`);
+    }
+  }
+
   async function confirmDelete(slot: MeetingSlot) {
     const booked = Boolean(slot.booked_for);
     const name = names[slot.booked_for ?? ''];
@@ -264,8 +285,14 @@ export default function CoachMeetings() {
     await load();
   }
 
-  const booked = slots.filter((slot) => slot.booked_for !== null);
-  const open = slots.filter((slot) => slot.booked_for === null);
+  const now = Date.now();
+  const gone = (slot: MeetingSlot) => new Date(slot.starts_at).getTime() < now;
+  const active = slots.filter((slot) => !slot.done_at);
+  const booked = active.filter((slot) => slot.booked_for !== null);
+  const open = active.filter((slot) => slot.booked_for === null);
+  const done = slots
+    .filter((slot) => slot.done_at)
+    .sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
   const clients = runners.filter((runner) => runner.role === 'private_client').length;
 
   return (
@@ -385,6 +412,12 @@ export default function CoachMeetings() {
         <LoadingState />
       ) : (
         <>
+          <Text style={styles.checkHint}>
+            Tick the box when you are done with a meeting. It comes off this list and out of the
+            family&rsquo;s app.
+          </Text>
+          {checkError ? <Text style={styles.error}>{checkError}</Text> : null}
+
           <SectionHeader title={`Booked (${booked.length})`} />
           {booked.length === 0 ? (
             <EmptyState icon="calendar-outline" message="Nothing booked yet." />
@@ -392,11 +425,20 @@ export default function CoachMeetings() {
             booked.map((slot) => (
               <Card key={slot.id} accent="primary">
                 <View style={styles.head}>
+                  <CheckBox
+                    checked={false}
+                    onPress={() => void toggleDone(slot)}
+                    label={`Check off ${names[slot.booked_for!] ?? 'this meeting'}, ${formatDayHeading(slot.starts_at)}`}
+                  />
                   <View style={styles.headText}>
                     <Text style={styles.day}>{formatDayHeading(slot.starts_at)}</Text>
                     <Text style={styles.time}>{formatTime(slot.starts_at)}</Text>
                   </View>
-                  <Badge label={`${slot.duration_minutes} min`} tone="primary" />
+                  {gone(slot) ? (
+                    <Badge label="Past" tone="warning" />
+                  ) : (
+                    <Badge label={`${slot.duration_minutes} min`} tone="primary" />
+                  )}
                 </View>
 
                 <Text style={styles.who}>{names[slot.booked_for!] ?? 'A clinic family'}</Text>
@@ -439,6 +481,11 @@ export default function CoachMeetings() {
             open.map((slot) => (
               <Card key={slot.id}>
                 <View style={styles.head}>
+                  <CheckBox
+                    checked={false}
+                    onPress={() => void toggleDone(slot)}
+                    label={`Check off the open time ${formatDayHeading(slot.starts_at)}`}
+                  />
                   <View style={styles.headText}>
                     <Text style={styles.day}>{formatDayHeading(slot.starts_at)}</Text>
                     <Text style={styles.time}>{formatTime(slot.starts_at)}</Text>
@@ -456,17 +503,89 @@ export default function CoachMeetings() {
                   {MEETING_MODE_LABELS[slot.mode]}
                   {slot.location ? ` · ${slot.location}` : ''} · {slot.duration_minutes} min
                 </Text>
+                {gone(slot) ? <Text style={styles.pastNote}>This time went by with nobody booked.</Text> : null}
               </Card>
             ))
           )}
+
+          {done.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowDone((shown) => !shown)}
+              style={({ pressed }) => [styles.doneToggle, pressed && styles.pressed]}
+            >
+              <Ionicons name={showDone ? 'chevron-up' : 'chevron-down'} size={16} color={c.textMuted} />
+              <Text style={styles.doneToggleText}>
+                {showDone ? 'Hide checked off' : `Show checked off (${done.length})`}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {showDone
+            ? done.map((slot) => (
+                <View key={slot.id} style={styles.doneRow}>
+                  <CheckBox
+                    checked
+                    onPress={() => void toggleDone(slot)}
+                    label={`Uncheck ${formatDayHeading(slot.starts_at)} and put it back on the list`}
+                  />
+                  <View style={styles.headText}>
+                    <Text style={styles.doneWhen}>
+                      {formatDayHeading(slot.starts_at)} · {formatTime(slot.starts_at)}
+                    </Text>
+                    <Text style={styles.meta}>
+                      {slot.booked_for ? (names[slot.booked_for] ?? 'A clinic family') : 'Open time'} ·{' '}
+                      {MEETING_MODE_LABELS[slot.mode]}
+                    </Text>
+                  </View>
+                </View>
+              ))
+            : null}
         </>
       )}
     </Screen>
   );
 }
 
+function CheckBox({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
+
+  const c = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      hitSlop={10}
+      onPress={onPress}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
+      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={28} color={checked ? c.success : c.textMuted} />
+    </Pressable>
+  );
+}
+
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
+  checkHint: { ...type.caption, color: c.textMuted, lineHeight: 18 },
+  pastNote: { ...type.caption, color: c.warning, marginTop: spacing.xs },
+  doneToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.md,
+  },
+  doneToggleText: { ...type.label, color: c.textMuted },
+  doneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    opacity: 0.75,
+  },
+  doneWhen: { ...type.bodyStrong, color: c.textMuted, textDecorationLine: 'line-through' },
   cardTitle: { ...type.heading, color: c.text },
   cardHint: { ...type.caption, color: c.textMuted, marginTop: spacing.xs, lineHeight: 18 },
   fields: { gap: spacing.lg, marginTop: spacing.lg },

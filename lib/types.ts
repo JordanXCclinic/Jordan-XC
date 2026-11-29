@@ -150,10 +150,12 @@ export type MeetingSlot = {
   topic: string | null;
   /** A call the coach arranged directly (by text) and entered already booked (0034). */
   set_by_coach: boolean;
+  /** When the coach checked it off; hidden from families from then on (0035). */
+  done_at: string | null;
 };
 
 export const MEETING_SLOT_COLUMNS =
-  'id, starts_at, duration_minutes, mode, location, notes, booked_for, booked_by, booked_at, topic, set_by_coach';
+  'id, starts_at, duration_minutes, mode, location, notes, booked_for, booked_by, booked_at, topic, set_by_coach, done_at';
 
 export type Photo = {
   id: string;

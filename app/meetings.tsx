@@ -44,9 +44,11 @@ export default function Meetings() {
     }
     setLoading(true);
     // RLS returns open times plus this family's own bookings, and nothing else.
+    // Ones the coach has checked off are finished with, so they are left out.
     const { data } = await supabase
       .from('meeting_slots')
       .select(MEETING_SLOT_COLUMNS)
+      .is('done_at', null)
       .gte('starts_at', new Date().toISOString())
       .order('starts_at', { ascending: true })
       .limit(80);

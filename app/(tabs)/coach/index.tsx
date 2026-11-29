@@ -98,7 +98,12 @@ export default function CoachHome() {
       supabase.from('profiles').select('id', count).in('role', ['athlete', 'private_client']),
       supabase.from('invite_codes').select('id', count).is('redeemed_at', null),
       supabase.from('practices').select('id', count).gte('starts_at', now).neq('status', 'cancelled'),
-      supabase.from('meeting_slots').select('id', count).gte('starts_at', now).not('booked_for', 'is', null),
+      supabase
+        .from('meeting_slots')
+        .select('id', count)
+        .gte('starts_at', now)
+        .not('booked_for', 'is', null)
+        .is('done_at', null),
       supabase.from('announcements').select('id', count).is('published_at', null),
     ]);
 

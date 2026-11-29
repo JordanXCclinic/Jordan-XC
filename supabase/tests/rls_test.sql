@@ -2206,3 +2206,45 @@ begin
   else raise notice 'FAIL: an entered call silenced the open times after it';
   end if;
 end $$;
+
+-- Checking meetings off (0035): only staff tick a meeting off, and a ticked-off
+-- open time cannot be booked.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000001', false);
+insert into meeting_slots (id, starts_at, created_by)
+values ('d6000000-0000-0000-0000-000000000001', now() + interval '3 days',
+        'd3000000-0000-0000-0000-000000000001');
+do $$
+declare n int;
+begin
+  update meeting_slots set done_at = now() where id = 'd6000000-0000-0000-0000-000000000001';
+  get diagnostics n = row_count;
+  if n = 1 then raise notice 'PASS: a coach checks a meeting off';
+  else raise notice 'FAIL: a coach could not check a meeting off';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  perform book_meeting_slot('d6000000-0000-0000-0000-000000000001',
+                            'd3000000-0000-0000-0000-000000000002');
+  raise notice 'FAIL: a family booked a time the coach checked off';
+exception when others then
+  raise notice 'PASS: a checked-off time cannot be booked (%)', sqlerrm;
+end $$;
+
+-- The call the coach set up for this family (0034): they cannot tick it off,
+-- or un-tick anything, themselves.
+update meeting_slots set done_at = now() where id = 'd5000000-0000-0000-0000-000000000001';
+update meeting_slots set done_at = null where id = 'd6000000-0000-0000-0000-000000000001';
+reset role;
+do $$
+begin
+  if (select done_at is null from meeting_slots where id = 'd5000000-0000-0000-0000-000000000001')
+     and (select done_at is not null from meeting_slots where id = 'd6000000-0000-0000-0000-000000000001')
+  then raise notice 'PASS: only staff check meetings off or back on';
+  else raise notice 'FAIL: a family changed whether a meeting is checked off';
+  end if;
+end $$;

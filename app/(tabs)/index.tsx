@@ -98,6 +98,7 @@ export default function Home() {
         .from('meeting_slots')
         .select(MEETING_SLOT_COLUMNS)
         .eq('booked_for', activeAthleteId)
+        .is('done_at', null)
         .gte('starts_at', new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString())
         .order('starts_at', { ascending: true })
         .limit(5),
