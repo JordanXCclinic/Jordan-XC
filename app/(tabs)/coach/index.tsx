@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Logo } from '../../../components/Logo';
 import { EmptyState, Screen, SectionHeader } from '../../../components/Screen';
 import { useAuth } from '../../../lib/auth';
-import { firstName } from '../../../lib/format';
+import { firstName, localDateKey } from '../../../lib/format';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { isCoach } from '../../../lib/types';
 import { radius, shadow, spacing, type, type Palette } from '../../../lib/theme';
@@ -17,6 +17,7 @@ type Counts = {
   upcomingPractices: number;
   bookedMeetings: number;
   drafts: number;
+  runsToday: number;
 };
 
 const ZERO: Counts = {
@@ -25,6 +26,7 @@ const ZERO: Counts = {
   upcomingPractices: 0,
   bookedMeetings: 0,
   drafts: 0,
+  runsToday: 0,
 };
 
 const TOOLS = [
@@ -94,7 +96,7 @@ export default function CoachHome() {
     // head:true asks Postgres for the count without shipping any rows back.
     const count = { count: 'exact' as const, head: true };
 
-    const [athletes, codes, practices, meetings, drafts] = await Promise.all([
+    const [athletes, codes, practices, meetings, drafts, runs] = await Promise.all([
       supabase.from('profiles').select('id', count).in('role', ['athlete', 'private_client']),
       supabase.from('invite_codes').select('id', count).is('redeemed_at', null),
       supabase.from('practices').select('id', count).gte('starts_at', now).neq('status', 'cancelled'),
@@ -105,6 +107,7 @@ export default function CoachHome() {
         .not('booked_for', 'is', null)
         .is('done_at', null),
       supabase.from('announcements').select('id', count).is('published_at', null),
+      supabase.from('workout_logs').select('id', count).eq('logged_on', localDateKey(new Date())),
     ]);
 
     setCounts({
@@ -113,6 +116,7 @@ export default function CoachHome() {
       upcomingPractices: practices.count ?? 0,
       bookedMeetings: meetings.count ?? 0,
       drafts: drafts.count ?? 0,
+      runsToday: runs.count ?? 0,
     });
   }, [role]);
 
@@ -155,6 +159,28 @@ export default function CoachHome() {
           </Text>
         </Pressable>
       ) : null}
+
+      {/* The day's runs, a tap from the top of the page: the thing a coach
+          checks most, so it is not one tile among eight. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Today's activities, ${counts.runsToday} ${counts.runsToday === 1 ? 'run' : 'runs'} logged`}
+        onPress={() => router.push('/(tabs)/coach/activity')}
+        style={({ pressed }) => [styles.feed, pressed && styles.pressed]}
+      >
+        <View style={styles.feedIcon}>
+          <Ionicons name="pulse" size={22} color={c.textInverse} />
+        </View>
+        <View style={styles.feedText}>
+          <Text style={styles.feedTitle}>Today&rsquo;s activities</Text>
+          <Text style={styles.feedSubtitle}>
+            {counts.runsToday === 0
+              ? 'No runs logged yet today'
+              : `${counts.runsToday} ${counts.runsToday === 1 ? 'run' : 'runs'} logged today`}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.textFaint} />
+      </Pressable>
 
       <SectionHeader title="Tools" />
 
@@ -225,6 +251,28 @@ const makeStyles = (c: Palette) =>
   },
   alertText: { ...type.caption, color: c.warning, flex: 1, lineHeight: 18 },
   pressed: { opacity: 0.85 },
+  feed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: c.background,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: c.border,
+    padding: spacing.lg,
+    ...shadow.card,
+  },
+  feedIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  feedText: { flex: 1, minWidth: 0 },
+  feedTitle: { ...type.bodyStrong, color: c.text },
+  feedSubtitle: { ...type.caption, color: c.textMuted, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tool: {
     flexGrow: 1,
