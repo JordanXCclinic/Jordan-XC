@@ -7,7 +7,7 @@ import { Card, ListRow } from '../../../../components/Card';
 import { ChipSelect, TextField } from '../../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../../components/Screen';
 import { useAuth } from '../../../../lib/auth';
-import { nextWeekStatus, type NextWeekStatus } from '../../../../lib/planStatus';
+import { nextWeekStatus, planCheck, thisWeekStatus, type NextWeekStatus } from '../../../../lib/planStatus';
 import { isSupabaseConfigured, supabase } from '../../../../lib/supabase';
 import { AUDIENCE_LABELS,
   TRAINING_PLAN_COLUMNS,
@@ -29,13 +29,16 @@ type PlanRow = TrainingPlan & {
   plan_assignments: { count: number }[];
 };
 
-/** "Next week ready", "Next week not written", "Next week: 5 of 7 days", and how it looks. */
-function describe(status: NextWeekStatus): { text: string; tone: 'ready' | 'partial' | 'empty' | 'none' } {
+/** "Next week ready", "This week not written", "Next week: 5 of 7 days", and how it looks. */
+function describe(
+  status: NextWeekStatus,
+  which: 'Next week' | 'This week'
+): { text: string; tone: 'ready' | 'partial' | 'empty' | 'none' } {
   if (status.kind === 'no-start') return { text: 'No start date yet', tone: 'none' };
-  if (status.kind === 'later') return { text: 'Starts after next week', tone: 'none' };
-  if (status.state === 'ready') return { text: 'Next week ready', tone: 'ready' };
-  if (status.state === 'empty') return { text: 'Next week not written', tone: 'empty' };
-  return { text: `Next week: ${status.filled} of 7 days`, tone: 'partial' };
+  if (status.kind === 'later') return { text: `Starts after ${which.toLowerCase()}`, tone: 'none' };
+  if (status.state === 'ready') return { text: `${which} ready`, tone: 'ready' };
+  if (status.state === 'empty') return { text: `${which} not written`, tone: 'empty' };
+  return { text: `${which}: ${status.filled} of 7 days`, tone: 'partial' };
 }
 
 export default function CoachPlans() {
@@ -107,11 +110,16 @@ export default function CoachPlans() {
     if (data?.id) router.push(`/(tabs)/coach/plans/${data.id}`);
   }
 
-  // Only plans someone is on: an unassigned plan has nobody waiting on next week.
+  // Saturday and Sunday: every plan's mark for next week. Monday to Friday: the
+  // week under way, marked only on plans still not finished, until they are.
+  const check = planCheck();
+  const which = check.week === 'next' ? 'Next week' : 'This week';
+  const statusOf = check.week === 'next' ? nextWeekStatus : thisWeekStatus;
+  // Only plans someone is on: an unassigned plan has nobody waiting on it.
   const statuses = plans.map((plan) => ({
     plan,
     assigned: plan.plan_assignments[0]?.count ?? 0,
-    status: describe(nextWeekStatus(plan.starts_on, plan.workouts)),
+    status: describe(statusOf(plan.starts_on, plan.workouts), which),
   }));
   const active = statuses.filter((row) => row.assigned > 0 && row.status.tone !== 'none');
   const needWork = active.filter((row) => row.status.tone !== 'ready').length;
@@ -150,11 +158,13 @@ export default function CoachPlans() {
       </Card>
 
       <SectionHeader title="Plans" />
-      {active.length > 0 ? (
+      {active.length > 0 && (!check.onlyUnfinished || needWork > 0) ? (
         <Text style={[styles.summary, needWork > 0 ? styles.summaryWarn : styles.summaryOk]}>
           {needWork === 0
             ? 'Next week is written for every plan with runners on it.'
-            : `${needWork} ${needWork === 1 ? 'plan needs' : 'plans need'} next week written.`}
+            : check.onlyUnfinished
+              ? `${needWork} ${needWork === 1 ? 'plan still needs' : 'plans still need'} this week written.`
+              : `${needWork} ${needWork === 1 ? 'plan needs' : 'plans need'} next week written.`}
         </Text>
       ) : null}
 
@@ -164,7 +174,9 @@ export default function CoachPlans() {
         <EmptyState icon="barbell-outline" message="No plans yet. Create one above." />
       ) : (
         statuses.map(({ plan, assigned, status }) => {
-          const showStatus = assigned > 0;
+          // On weekdays a finished plan shows no mark; only unfinished ones keep theirs.
+          const showStatus =
+            assigned > 0 && (!check.onlyUnfinished || status.tone === 'empty' || status.tone === 'partial');
           return (
             <ListRow
               key={plan.id}
@@ -173,7 +185,7 @@ export default function CoachPlans() {
               subtitle={
                 showStatus
                   ? `${status.text} · ${assigned} assigned`
-                  : `${plan.workouts.length} workouts · nobody assigned`
+                  : `${plan.workouts.length} workouts · ${assigned > 0 ? `${assigned} assigned` : 'nobody assigned'}`
               }
               onPress={() => router.push(`/(tabs)/coach/plans/${plan.id}`)}
               right={
@@ -181,10 +193,10 @@ export default function CoachPlans() {
                   <Ionicons
                     accessibilityLabel={
                       status.tone === 'ready'
-                        ? 'Next week written'
+                        ? `${which} written`
                         : status.tone === 'empty'
-                          ? 'Next week not written'
-                          : 'Next week partly written'
+                          ? `${which} not written`
+                          : `${which} partly written`
                     }
                     name={
                       status.tone === 'ready'

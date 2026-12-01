@@ -1,5 +1,5 @@
 import { localDateKey } from '../lib/format';
-import { nextWeekStatus } from '../lib/planStatus';
+import { nextWeekStatus, planCheck, thisWeekStatus } from '../lib/planStatus';
 
 // Sunday 22 November 2026: next week is Monday the 23rd.
 const today = new Date(2026, 10, 22, 15, 0);
@@ -37,5 +37,28 @@ describe('nextWeekStatus', () => {
   it('on a Monday, means the week after this one', () => {
     const monday = new Date(2026, 10, 23, 9, 0);
     expect(nextWeekStatus('2026-11-09', [day(4, 1)], monday)).toMatchObject({ week: 4, filled: 1 });
+  });
+});
+
+describe('planCheck', () => {
+  it('shows every mark for next week on Saturday and Sunday', () => {
+    expect(planCheck(new Date(2026, 10, 28, 9, 0))).toEqual({ week: 'next', onlyUnfinished: false }); // Saturday
+    expect(planCheck(new Date(2026, 10, 29, 21, 0))).toEqual({ week: 'next', onlyUnfinished: false }); // Sunday
+  });
+
+  it('keeps only unfinished plans, for the week under way, Monday to Friday', () => {
+    expect(planCheck(new Date(2026, 10, 30, 7, 0))).toEqual({ week: 'this', onlyUnfinished: true }); // Monday
+    expect(planCheck(new Date(2026, 11, 4, 18, 0))).toEqual({ week: 'this', onlyUnfinished: true }); // Friday
+  });
+});
+
+describe('thisWeekStatus', () => {
+  it('on a Monday, is the week that began that day: the one Sunday called next week', () => {
+    // Week 1 is Nov 9-15, so the week of Monday Nov 30 is week 4.
+    const workouts = [1, 2, 3].map((d) => day(4, d));
+    const sunday = new Date(2026, 10, 29, 20, 0);
+    const monday = new Date(2026, 10, 30, 8, 0);
+    expect(nextWeekStatus('2026-11-09', workouts, sunday)).toMatchObject({ week: 4, filled: 3 });
+    expect(thisWeekStatus('2026-11-09', workouts, monday)).toMatchObject({ week: 4, filled: 3, state: 'partial' });
   });
 });

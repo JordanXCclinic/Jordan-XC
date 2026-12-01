@@ -1,7 +1,7 @@
 import { mondayOf, planWeekOf } from './training';
 
 /**
- * Whether a plan's coming week is written, for the coach's list of plans.
+ * Whether a plan's week is written, for the coach's list of plans.
  *
  * A week is ready once all seven days have something on them: a workout or a
  * rest day (0033). Nothing on any day is not written; anything in between is
@@ -10,27 +10,39 @@ import { mondayOf, planWeekOf } from './training';
 export type NextWeekStatus =
   /** The plan has no start date, so it has no calendar weeks yet. */
   | { kind: 'no-start' }
-  /** Next week comes before the plan starts. */
+  /** The week checked comes before the plan starts. */
   | { kind: 'later' }
   | {
       kind: 'week';
-      /** The plan's week number for next week. */
+      /** The plan's week number for the week checked. */
       week: number;
-      /** Next week's Monday. */
+      /** That week's Monday. */
       monday: Date;
-      /** Days of next week with a workout or rest day on them, 0 to 7. */
+      /** Days of that week with a workout or rest day on them, 0 to 7. */
       filled: number;
       state: 'ready' | 'partial' | 'empty';
     };
 
-export function nextWeekStatus(
+/**
+ * Which week the plans list checks today, and what it shows.
+ *
+ * The weekend is when the coach writes the coming week, so Saturday and Sunday
+ * show every plan's mark for next week. From Monday that week has begun: the
+ * list checks it instead and keeps a mark only on plans still not finished,
+ * until they are.
+ */
+export function planCheck(today: Date = new Date()): { week: 'next' | 'this'; onlyUnfinished: boolean } {
+  const weekend = today.getDay() === 6 || today.getDay() === 0;
+  return weekend ? { week: 'next', onlyUnfinished: false } : { week: 'this', onlyUnfinished: true };
+}
+
+/** How much of the week starting on this Monday a plan has written. */
+export function weekStatus(
   startsOn: string | null,
   workouts: { week_number: number; day_of_week: number }[],
-  today: Date = new Date()
+  monday: Date
 ): NextWeekStatus {
   if (!startsOn) return { kind: 'no-start' };
-  const monday = mondayOf(today);
-  monday.setDate(monday.getDate() + 7);
   const week = planWeekOf(startsOn, monday);
   if (week === null) return { kind: 'later' };
 
@@ -45,4 +57,24 @@ export function nextWeekStatus(
     filled,
     state: filled >= 7 ? 'ready' : filled === 0 ? 'empty' : 'partial',
   };
+}
+
+/** The week after this one. */
+export function nextWeekStatus(
+  startsOn: string | null,
+  workouts: { week_number: number; day_of_week: number }[],
+  today: Date = new Date()
+): NextWeekStatus {
+  const monday = mondayOf(today);
+  monday.setDate(monday.getDate() + 7);
+  return weekStatus(startsOn, workouts, monday);
+}
+
+/** The week under way: Monday to Sunday, today in it. */
+export function thisWeekStatus(
+  startsOn: string | null,
+  workouts: { week_number: number; day_of_week: number }[],
+  today: Date = new Date()
+): NextWeekStatus {
+  return weekStatus(startsOn, workouts, mondayOf(today));
 }
