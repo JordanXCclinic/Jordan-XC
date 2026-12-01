@@ -1,5 +1,5 @@
 import { localDateKey } from '../lib/format';
-import { nextWeekStatus, planCheck, thisWeekStatus } from '../lib/planStatus';
+import { nextWeekStatus, planCheck, runsPerPlan, thisWeekStatus } from '../lib/planStatus';
 
 // Sunday 22 November 2026: next week is Monday the 23rd.
 const today = new Date(2026, 10, 22, 15, 0);
@@ -60,5 +60,21 @@ describe('thisWeekStatus', () => {
     const monday = new Date(2026, 10, 30, 8, 0);
     expect(nextWeekStatus('2026-11-09', workouts, sunday)).toMatchObject({ week: 4, filled: 3 });
     expect(thisWeekStatus('2026-11-09', workouts, monday)).toMatchObject({ week: 4, filled: 3, state: 'partial' });
+  });
+});
+
+describe('runsPerPlan', () => {
+  it('adds up the runs of each plan\'s runners, and is zero for a plan nobody is on', () => {
+    const runs = [{ athlete_id: 'jack' }, { athlete_id: 'jack' }, { athlete_id: 'emmy' }, { athlete_id: 'henry' }];
+    expect(
+      runsPerPlan(
+        [
+          { id: 'clinic', athleteIds: ['jack', 'emmy', 'reese'] },
+          { id: 'henry', athleteIds: ['henry'] },
+          { id: 'draft', athleteIds: [] },
+        ],
+        runs
+      )
+    ).toEqual({ clinic: 3, henry: 1, draft: 0 });
   });
 });

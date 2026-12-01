@@ -7,7 +7,9 @@ import { Card, ListRow } from '../../../../components/Card';
 import { ChipSelect, TextField } from '../../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../../components/Screen';
 import { useAuth } from '../../../../lib/auth';
-import { nextWeekStatus, planCheck, thisWeekStatus, type NextWeekStatus } from '../../../../lib/planStatus';
+import { nextWeekStatus, planCheck, runsPerPlan, thisWeekStatus, type NextWeekStatus } from '../../../../lib/planStatus';
+import { localDateKey } from '../../../../lib/format';
+import { mondayOf } from '../../../../lib/training';
 import { isSupabaseConfigured, supabase } from '../../../../lib/supabase';
 import { AUDIENCE_LABELS,
   TRAINING_PLAN_COLUMNS,
@@ -26,7 +28,7 @@ const AUDIENCES: { value: Audience; label: string }[] = [
 type PlanRow = TrainingPlan & {
   starts_on: string | null;
   workouts: { week_number: number; day_of_week: number }[];
-  plan_assignments: { count: number }[];
+  plan_assignments: { athlete_id: string }[];
 };
 
 /** "Next week ready", "This week not written", "Next week: 5 of 7 days", and how it looks. */
@@ -49,6 +51,8 @@ export default function CoachPlans() {
 
   const { profile } = useAuth();
   const [plans, setPlans] = useState<PlanRow[]>([]);
+  /** Runs each plan's runners logged this week, Monday to Sunday. */
+  const [runs, setRuns] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
   const [name, setName] = useState('');
@@ -63,13 +67,37 @@ export default function CoachPlans() {
       return;
     }
     setLoading(true);
-    // The embedded counts save two round trips per plan on this list.
+    // The embedded rows save round trips per plan on this list.
     const { data } = await supabase
       .from('training_plans')
-      .select(`${TRAINING_PLAN_COLUMNS}, starts_on, workouts(week_number, day_of_week), plan_assignments(count)`)
+      .select(`${TRAINING_PLAN_COLUMNS}, starts_on, workouts(week_number, day_of_week), plan_assignments(athlete_id)`)
       .order('created_at', { ascending: false })
       .limit(40);
-    setPlans((data as PlanRow[] | null) ?? []);
+    const rows = (data as PlanRow[] | null) ?? [];
+    setPlans(rows);
+
+    // This week's runs by everyone on any of these plans, in one query.
+    const athletes = [...new Set(rows.flatMap((plan) => plan.plan_assignments.map((a) => a.athlete_id)))];
+    if (athletes.length > 0) {
+      const monday = mondayOf(new Date());
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      const { data: logs } = await supabase
+        .from('workout_logs')
+        .select('athlete_id')
+        .in('athlete_id', athletes)
+        .gte('logged_on', localDateKey(monday))
+        .lte('logged_on', localDateKey(sunday))
+        .limit(5000);
+      setRuns(
+        runsPerPlan(
+          rows.map((plan) => ({ id: plan.id, athleteIds: plan.plan_assignments.map((a) => a.athlete_id) })),
+          (logs as { athlete_id: string }[] | null) ?? []
+        )
+      );
+    } else {
+      setRuns({});
+    }
     setLoading(false);
   }, []);
 
@@ -118,7 +146,7 @@ export default function CoachPlans() {
   // Only plans someone is on: an unassigned plan has nobody waiting on it.
   const statuses = plans.map((plan) => ({
     plan,
-    assigned: plan.plan_assignments[0]?.count ?? 0,
+    assigned: new Set(plan.plan_assignments.map((a) => a.athlete_id)).size,
     status: describe(statusOf(plan.starts_on, plan.workouts), which),
   }));
   const active = statuses.filter((row) => row.assigned > 0 && row.status.tone !== 'none');
@@ -174,15 +202,19 @@ export default function CoachPlans() {
         statuses.map(({ plan, assigned, status }) => {
           // Weekdays show only the green check; nothing is marked red or orange.
           const showStatus = assigned > 0 && (check.marks === 'all' || status.tone === 'ready');
+          const logged = runs[plan.id] ?? 0;
+          const runsText = `${logged} ${logged === 1 ? 'run' : 'runs'} logged this week`;
           return (
             <ListRow
               key={plan.id}
               icon="barbell"
               title={plan.name}
               subtitle={
-                showStatus
-                  ? `${status.text} · ${assigned} assigned`
-                  : `${plan.workouts.length} workouts · ${assigned > 0 ? `${assigned} assigned` : 'nobody assigned'}`
+                assigned === 0
+                  ? 'Nobody assigned yet'
+                  : check.marks === 'all'
+                    ? `${status.text} · ${logged} ${logged === 1 ? 'run' : 'runs'} this week`
+                    : runsText
               }
               onPress={() => router.push(`/(tabs)/coach/plans/${plan.id}`)}
               right={

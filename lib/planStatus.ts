@@ -78,3 +78,21 @@ export function thisWeekStatus(
 ): NextWeekStatus {
   return weekStatus(startsOn, workouts, mondayOf(today));
 }
+
+/**
+ * Runs logged by the athletes on each plan, for the plans list: a plan's
+ * count is every run its runners logged in the week, their own runs included.
+ * A runner on two plans counts toward both.
+ */
+export function runsPerPlan(
+  plans: { id: string; athleteIds: string[] }[],
+  runs: { athlete_id: string }[]
+): Record<string, number> {
+  const byAthlete = new Map<string, number>();
+  for (const run of runs) byAthlete.set(run.athlete_id, (byAthlete.get(run.athlete_id) ?? 0) + 1);
+  const out: Record<string, number> = {};
+  for (const plan of plans) {
+    out[plan.id] = [...new Set(plan.athleteIds)].reduce((sum, id) => sum + (byAthlete.get(id) ?? 0), 0);
+  }
+  return out;
+}
