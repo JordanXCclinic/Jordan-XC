@@ -42,13 +42,13 @@ describe('nextWeekStatus', () => {
 
 describe('planCheck', () => {
   it('shows every mark for next week on Saturday and Sunday', () => {
-    expect(planCheck(new Date(2026, 10, 28, 9, 0))).toEqual({ week: 'next', onlyUnfinished: false }); // Saturday
-    expect(planCheck(new Date(2026, 10, 29, 21, 0))).toEqual({ week: 'next', onlyUnfinished: false }); // Sunday
+    expect(planCheck(new Date(2026, 10, 28, 9, 0))).toEqual({ week: 'next', marks: 'all' }); // Saturday
+    expect(planCheck(new Date(2026, 10, 29, 21, 0))).toEqual({ week: 'next', marks: 'all' }); // Sunday
   });
 
-  it('keeps only unfinished plans, for the week under way, Monday to Friday', () => {
-    expect(planCheck(new Date(2026, 10, 30, 7, 0))).toEqual({ week: 'this', onlyUnfinished: true }); // Monday
-    expect(planCheck(new Date(2026, 11, 4, 18, 0))).toEqual({ week: 'this', onlyUnfinished: true }); // Friday
+  it('shows only the green check, for the week under way, Monday to Friday', () => {
+    expect(planCheck(new Date(2026, 10, 30, 7, 0))).toEqual({ week: 'this', marks: 'done' }); // Monday
+    expect(planCheck(new Date(2026, 11, 4, 18, 0))).toEqual({ week: 'this', marks: 'done' }); // Friday
   });
 });
 

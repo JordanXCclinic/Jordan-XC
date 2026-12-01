@@ -111,7 +111,7 @@ export default function CoachPlans() {
   }
 
   // Saturday and Sunday: every plan's mark for next week. Monday to Friday: the
-  // week under way, marked only on plans still not finished, until they are.
+  // week under way, with only the green check on plans that have it all written.
   const check = planCheck();
   const which = check.week === 'next' ? 'Next week' : 'This week';
   const statusOf = check.week === 'next' ? nextWeekStatus : thisWeekStatus;
@@ -158,13 +158,11 @@ export default function CoachPlans() {
       </Card>
 
       <SectionHeader title="Plans" />
-      {active.length > 0 && (!check.onlyUnfinished || needWork > 0) ? (
+      {check.marks === 'all' && active.length > 0 ? (
         <Text style={[styles.summary, needWork > 0 ? styles.summaryWarn : styles.summaryOk]}>
           {needWork === 0
             ? 'Next week is written for every plan with runners on it.'
-            : check.onlyUnfinished
-              ? `${needWork} ${needWork === 1 ? 'plan still needs' : 'plans still need'} this week written.`
-              : `${needWork} ${needWork === 1 ? 'plan needs' : 'plans need'} next week written.`}
+            : `${needWork} ${needWork === 1 ? 'plan needs' : 'plans need'} next week written.`}
         </Text>
       ) : null}
 
@@ -174,9 +172,8 @@ export default function CoachPlans() {
         <EmptyState icon="barbell-outline" message="No plans yet. Create one above." />
       ) : (
         statuses.map(({ plan, assigned, status }) => {
-          // On weekdays a finished plan shows no mark; only unfinished ones keep theirs.
-          const showStatus =
-            assigned > 0 && (!check.onlyUnfinished || status.tone === 'empty' || status.tone === 'partial');
+          // Weekdays show only the green check; nothing is marked red or orange.
+          const showStatus = assigned > 0 && (check.marks === 'all' || status.tone === 'ready');
           return (
             <ListRow
               key={plan.id}

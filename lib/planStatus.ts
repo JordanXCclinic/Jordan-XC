@@ -24,16 +24,16 @@ export type NextWeekStatus =
     };
 
 /**
- * Which week the plans list checks today, and what it shows.
+ * Which week the plans list checks today, and which marks it shows.
  *
  * The weekend is when the coach writes the coming week, so Saturday and Sunday
- * show every plan's mark for next week. From Monday that week has begun: the
- * list checks it instead and keeps a mark only on plans still not finished,
- * until they are.
+ * show every plan's mark for next week: done, not written, or partly written.
+ * Monday to Friday that week is under way, and the list shows only the green
+ * check on plans whose week is fully written, never a cross.
  */
-export function planCheck(today: Date = new Date()): { week: 'next' | 'this'; onlyUnfinished: boolean } {
+export function planCheck(today: Date = new Date()): { week: 'next' | 'this'; marks: 'all' | 'done' } {
   const weekend = today.getDay() === 6 || today.getDay() === 0;
-  return weekend ? { week: 'next', onlyUnfinished: false } : { week: 'this', onlyUnfinished: true };
+  return weekend ? { week: 'next', marks: 'all' } : { week: 'this', marks: 'done' };
 }
 
 /** How much of the week starting on this Monday a plan has written. */
