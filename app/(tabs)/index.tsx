@@ -19,6 +19,7 @@ import { firstName,
 } from '../../lib/format';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { planPositionToday } from '../../lib/training';
+import { heatAndHip } from '../../lib/race';
 import { meetingUnderway, nextMeeting } from '../../lib/meetings';
 import { openDirections } from '../../lib/maps';
 import { ANNOUNCEMENT_COLUMNS,
@@ -172,9 +173,30 @@ export default function Home() {
       <NextPractice practice={practice} />
 
       {workout ? (
-        <Card accent="primary" onPress={() => router.push('/(tabs)/training')}>
-          <Text style={styles.kicker}>{workout.rest ? 'Today' : 'Today\u2019s workout'}</Text>
-          <Text style={styles.workoutTitle}>{workout.title}</Text>
+        <Card
+          accent={workout.race ? 'danger' : 'primary'}
+          style={workout.race ? styles.raceCard : undefined}
+          onPress={() => router.push('/(tabs)/training')}
+        >
+          {workout.race ? (
+            <View style={styles.raceKicker}>
+              <Ionicons name="flag" size={14} color={c.danger} />
+              <Text style={[styles.kicker, styles.raceKickerText]}>Race day</Text>
+            </View>
+          ) : (
+            <Text style={styles.kicker}>{workout.rest ? 'Today' : 'Today\u2019s workout'}</Text>
+          )}
+          <Text style={styles.workoutTitle}>{workout.race ? (workout.meet ?? workout.title) : workout.title}</Text>
+          {workout.race && workout.race_events ? (
+            <View style={styles.raceEvents}>
+              {workout.race_events.map((event, index) => (
+                <Text key={index} style={styles.raceEvent}>
+                  {event.event}
+                  {heatAndHip(event) ? <Text style={styles.raceEventMeta}>{`  ${heatAndHip(event)}`}</Text> : null}
+                </Text>
+              ))}
+            </View>
+          ) : null}
           <View style={styles.metaRow}>
             {formatMileRange(workout.distance_miles, workout.distance_miles_max) ? (
               <Badge
@@ -450,6 +472,12 @@ const makeStyles = (c: Palette) =>
   callWhere: { ...type.caption, color: c.textMuted, marginTop: spacing.xs },
   callTopic: { ...type.body, color: c.textMuted, fontStyle: 'italic', marginTop: spacing.sm },
   workoutTitle: { ...type.heading, color: c.text, marginTop: spacing.xs },
+  raceCard: { backgroundColor: c.dangerTint, borderWidth: 1, borderColor: c.danger },
+  raceKicker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  raceKickerText: { color: c.danger },
+  raceEvents: { gap: 2, marginTop: spacing.xs },
+  raceEvent: { ...type.bodyStrong, color: c.text },
+  raceEventMeta: { ...type.caption, color: c.textMuted, fontWeight: '400' },
   metaRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, flexWrap: 'wrap' },
   workoutBody: { ...type.body, color: c.textMuted, marginTop: spacing.sm },
   quickRow: { flexDirection: 'row', gap: spacing.md },

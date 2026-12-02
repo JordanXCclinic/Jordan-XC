@@ -28,6 +28,7 @@ import {
   toDateInput,
 } from '../../../../lib/format';
 import { plannedMiles } from '../../../../lib/mileage';
+import { heatAndHip, raceResults, type RaceEvent } from '../../../../lib/race';
 import { planWeekOf, workoutDate } from '../../../../lib/training';
 
 const SPLIT_KINDS = [
@@ -71,7 +72,13 @@ type LoggedBy = {
   effort: number | null;
   /** Set when a parent entered it rather than the athlete. */
   enteredBy: string | null;
+  /** A race's results: "1600m 4:58.32 · 800m 2:10.4". */
+  results: string | null;
 };
+
+/** One event row in the race form, as typed. */
+type EventDraft = { event: string; heat: string; hip: string };
+const blankEvent = (): EventDraft => ({ event: '', heat: '', hip: '' });
 
 export default function PlanEditor() {
 
@@ -122,6 +129,10 @@ export default function PlanEditor() {
   const [splitsOn, setSplitsOn] = useState(false);
   /** A rest day: written on purpose, so the week counts as complete (0033). */
   const [rest, setRest] = useState(false);
+  /** A race day: the meet and the events the runner is entered in (0036). */
+  const [race, setRace] = useState(false);
+  const [meet, setMeet] = useState('');
+  const [events, setEvents] = useState<EventDraft[]>([blankEvent()]);
   const [splitCount, setSplitCount] = useState('');
   const [splitLabel, setSplitLabel] = useState('');
   /** Same distance every rep, or a ladder with a distance for each. */
@@ -184,12 +195,21 @@ export default function PlanEditor() {
     if (workoutIds.length > 0) {
       const { data: logRows } = await supabase
         .from('workout_logs')
-        .select('workout_id, athlete_id, effort, logged_by')
+        .select('workout_id, athlete_id, effort, logged_by, race_seconds')
         .in('workout_id', workoutIds);
 
       const logs = (logRows as
-        | { workout_id: string; athlete_id: string; effort: number | null; logged_by: string | null }[]
+        | {
+            workout_id: string;
+            athlete_id: string;
+            effort: number | null;
+            logged_by: string | null;
+            race_seconds: (number | string | null)[] | null;
+          }[]
         | null) ?? [];
+      const eventsOf = new Map(
+        ((workoutRows as Workout[] | null) ?? []).map((workout) => [workout.id, workout.race_events])
+      );
 
       const names = new Map(
         ((athleteRows as Profile[] | null) ?? []).map((a) => [a.id, a.full_name])
@@ -221,6 +241,10 @@ export default function PlanEditor() {
             log.logged_by && log.logged_by !== log.athlete_id
               ? (names.get(log.logged_by) ?? 'a parent')
               : null,
+          results:
+            raceResults(eventsOf.get(log.workout_id), log.race_seconds)
+              .map((result) => `${result.event} ${result.time}`)
+              .join(' · ') || null,
         });
       }
       setLogsByWorkout(grouped);
@@ -360,6 +384,9 @@ export default function PlanEditor() {
     setIntensity('');
     setSplitsOn(false);
     setRest(false);
+    setRace(false);
+    setMeet('');
+    setEvents([blankEvent()]);
     setSplitCount('');
     setSplitLabel('');
     setSplitKind('same');
@@ -381,6 +408,13 @@ export default function PlanEditor() {
     setIntensity(workout.intensity ?? '');
     setSplitsOn(workout.split_count !== null);
     setRest(workout.rest);
+    setRace(workout.race);
+    setMeet(workout.meet ?? '');
+    setEvents(
+      workout.race_events && workout.race_events.length > 0
+        ? workout.race_events.map((e) => ({ event: e.event, heat: e.heat ?? '', hip: e.hip ?? '' }))
+        : [blankEvent()]
+    );
     setSplitCount(workout.split_count === null ? '' : String(workout.split_count));
     setSplitLabel(workout.split_label ?? '');
     setSplitKind(workout.split_labels ? 'ladder' : 'same');
@@ -411,6 +445,9 @@ export default function PlanEditor() {
           split_label: null,
           split_labels: null,
           rest: true,
+          race: false,
+          meet: null,
+          race_events: null,
         },
         { onConflict: 'plan_id,week_number,day_of_week' }
       );
@@ -424,9 +461,29 @@ export default function PlanEditor() {
       return;
     }
 
-    if (!title.trim()) {
+    if (!race && !title.trim()) {
       setError('Give the workout a title.');
       return;
+    }
+
+    // A race's events as typed, with any row left wholly blank dropped.
+    const meetName = meet.trim();
+    const raceEvents: RaceEvent[] = events
+      .map((e) => ({ event: e.event.trim(), heat: e.heat.trim() || null, hip: e.hip.trim() || null }))
+      .filter((e) => e.event || e.heat || e.hip);
+    if (race) {
+      if (!meetName) {
+        setError('Give the meet a name, like Birmingham Indoor Opener.');
+        return;
+      }
+      if (raceEvents.length === 0 || raceEvents.some((e) => !e.event)) {
+        setError('Name each event they are running, like 1600m.');
+        return;
+      }
+      if (raceEvents.some((e) => e.event.length > 40 || (e.heat ?? '').length > 20 || (e.hip ?? '').length > 10)) {
+        setError('Keep each event, heat and hip number short.');
+        return;
+      }
     }
 
     const miles = distance.trim() ? Number(distance.trim()) : null;
@@ -459,7 +516,7 @@ export default function PlanEditor() {
       : null;
 
     // A ladder's reps are its distances; otherwise the coach gives a count.
-    const rungs = splitsOn && splitKind === 'ladder' ? parseLadder(ladder) : null;
+    const rungs = !race && splitsOn && splitKind === 'ladder' ? parseLadder(ladder) : null;
     if (rungs !== null && (rungs.length < 2 || rungs.length > 30)) {
       setError('List each rep’s distance in order, separated by commas, like 400, 800, 1200.');
       return;
@@ -468,7 +525,7 @@ export default function PlanEditor() {
       setError('Keep each distance short, like 400 or 1 mile, separated by commas.');
       return;
     }
-    const reps = !splitsOn ? null : rungs ? rungs.length : Number(splitCount.trim());
+    const reps = race || !splitsOn ? null : rungs ? rungs.length : Number(splitCount.trim());
     if (reps !== null && (!Number.isInteger(reps) || reps < 1 || reps > 30)) {
       setError('Splits need a number of reps from 1 to 30, like 6.');
       return;
@@ -484,15 +541,18 @@ export default function PlanEditor() {
         plan_id: id,
         week_number: week,
         day_of_week: Number(day),
-        title: title.trim(),
+        title: race ? meetName : title.trim(),
         description: description.trim() || null,
         distance_miles: miles,
         distance_miles_max: milesMax,
-        intensity: intensity.trim() || null,
+        intensity: race ? null : intensity.trim() || null,
         split_count: reps,
         split_label: reps !== null && !rungs ? splitLabel.trim() || null : null,
         split_labels: rungs,
         rest: false,
+        race,
+        meet: race ? meetName : null,
+        race_events: race ? raceEvents : null,
       },
       { onConflict: 'plan_id,week_number,day_of_week' }
     );
@@ -876,10 +936,97 @@ export default function PlanEditor() {
             label="Rest day"
             hint="Nothing to run. Marks the day as done, so the week counts as fully written."
             value={rest}
-            onValueChange={setRest}
+            onValueChange={(on) => {
+              setRest(on);
+              if (on) setRace(false);
+            }}
+          />
+          <SwitchRow
+            label="Race"
+            hint="A meet. Add each event with its heat and hip number; runners log a time for each."
+            value={race}
+            onValueChange={(on) => {
+              setRace(on);
+              if (on) {
+                setRest(false);
+                setSplitsOn(false);
+              }
+            }}
           />
           {!rest ? (
           <>
+          {race ? (
+            <>
+              <TextField
+                label="Meet"
+                value={meet}
+                onChangeText={setMeet}
+                placeholder="Birmingham Indoor Opener"
+                required
+                maxLength={120}
+              />
+              <View style={styles.raceEvents}>
+                <Text style={styles.raceEventsLabel}>Events</Text>
+                {events.map((draft, index) => (
+                  <View key={index} style={styles.raceEventRow}>
+                    <View style={styles.raceEventName}>
+                      <TextField
+                        label={`Event ${index + 1}`}
+                        value={draft.event}
+                        onChangeText={(text) =>
+                          setEvents((all) => all.map((e, i) => (i === index ? { ...e, event: text } : e)))
+                        }
+                        placeholder="1600m"
+                        required
+                        maxLength={40}
+                      />
+                    </View>
+                    <View style={styles.raceEventSmall}>
+                      <TextField
+                        label="Heat"
+                        value={draft.heat}
+                        onChangeText={(text) =>
+                          setEvents((all) => all.map((e, i) => (i === index ? { ...e, heat: text } : e)))
+                        }
+                        placeholder="2"
+                        maxLength={20}
+                      />
+                    </View>
+                    <View style={styles.raceEventSmall}>
+                      <TextField
+                        label="Hip #"
+                        value={draft.hip}
+                        onChangeText={(text) =>
+                          setEvents((all) => all.map((e, i) => (i === index ? { ...e, hip: text } : e)))
+                        }
+                        placeholder="7"
+                        maxLength={10}
+                      />
+                    </View>
+                    {events.length > 1 ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove event ${index + 1}`}
+                        hitSlop={8}
+                        onPress={() => setEvents((all) => all.filter((_, i) => i !== index))}
+                        style={styles.raceEventRemove}
+                      >
+                        <Ionicons name="close-circle" size={24} color={c.textFaint} />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ))}
+                {events.length < 10 ? (
+                  <Button
+                    label="Add another event"
+                    variant="secondary"
+                    icon="add"
+                    onPress={() => setEvents((all) => [...all, blankEvent()])}
+                  />
+                ) : null}
+              </View>
+            </>
+          ) : (
           <TextField
             label="Workout"
             value={title}
@@ -887,6 +1034,7 @@ export default function PlanEditor() {
             placeholder="6 x 800m at 5K effort"
             required
           />
+          )}
           <View style={styles.row}>
             <View style={styles.half}>
               <TextField
@@ -908,6 +1056,8 @@ export default function PlanEditor() {
               />
             </View>
           </View>
+          {!race ? (
+          <>
           <TextField
             label="Intensity"
             value={intensity}
@@ -969,11 +1119,18 @@ export default function PlanEditor() {
           ) : null}
           </>
           ) : null}
+          </>
+          ) : null}
           <TextField
-            label="Details"
+            label={race ? 'Race plan' : 'Details'}
             value={description}
             onChangeText={setDescription}
-            placeholder="Two-minute jog recovery. Stop if form falls apart."
+            placeholder={
+              race
+                ? 'Go out in 72. Sit on the leaders, move with 400 to go.'
+                : 'Two-minute jog recovery. Stop if form falls apart.'
+            }
+            hint={race ? 'Optional. Your runner sees this with the race.' : undefined}
             multiline
           />
         </View>
@@ -981,7 +1138,7 @@ export default function PlanEditor() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <Button
-          label={editingId ? 'Save changes' : rest ? 'Add rest day' : 'Add workout'}
+          label={editingId ? 'Save changes' : rest ? 'Add rest day' : race ? 'Add race' : 'Add workout'}
           full
           loading={saving}
           onPress={addWorkout}
@@ -1000,7 +1157,12 @@ export default function PlanEditor() {
         <EmptyState icon="create-outline" message="Nothing written for this week yet." />
       ) : (
         shown.map((workout) => (
-          <Card key={workout.id} onPress={() => startEditing(workout)}>
+          <Card
+            key={workout.id}
+            accent={workout.race ? 'danger' : undefined}
+            style={workout.race ? styles.raceCard : undefined}
+            onPress={() => startEditing(workout)}
+          >
             <View style={styles.head}>
               <Text style={styles.day}>
                 {planDayLabel(workout.day_of_week)}
@@ -1023,7 +1185,23 @@ export default function PlanEditor() {
                 </Pressable>
               </View>
             </View>
-            <Text style={styles.workoutTitle}>{workout.title}</Text>
+            {workout.race ? (
+              <View style={styles.raceKicker}>
+                <Ionicons name="flag" size={15} color={c.danger} />
+                <Text style={styles.raceKickerText}>Race day</Text>
+              </View>
+            ) : null}
+            <Text style={styles.workoutTitle}>{workout.race ? (workout.meet ?? workout.title) : workout.title}</Text>
+            {workout.race && workout.race_events ? (
+              <View style={styles.raceList}>
+                {workout.race_events.map((event, index) => (
+                  <View key={index} style={styles.raceListRow}>
+                    <Text style={styles.raceListEvent}>{event.event}</Text>
+                    {heatAndHip(event) ? <Text style={styles.raceListMeta}>{heatAndHip(event)}</Text> : null}
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <View style={styles.metaRow}>
               {workout.rest ? <Badge label="Rest" /> : null}
               {formatMileRange(workout.distance_miles, workout.distance_miles_max) ? (
@@ -1044,10 +1222,13 @@ export default function PlanEditor() {
               </Text>
               {(logsByWorkout[workout.id] ?? []).map((log, index) => (
                 <View key={`${workout.id}-${index}`} style={styles.logRow}>
-                  <Text style={styles.logName} numberOfLines={1}>
-                    {log.name}
-                    {log.enteredBy ? ` · entered by ${log.enteredBy}` : ''}
-                  </Text>
+                  <View style={styles.logText}>
+                    <Text style={styles.logName} numberOfLines={1}>
+                      {log.name}
+                      {log.enteredBy ? ` · entered by ${log.enteredBy}` : ''}
+                    </Text>
+                    {log.results ? <Text style={styles.logResults}>{log.results}</Text> : null}
+                  </View>
                   {/* Eight and above is where a coach wants to look twice. */}
                   {log.effort !== null ? (
                     <Badge
@@ -1298,7 +1479,23 @@ const makeStyles = (c: Palette) =>
   },
   logsHead: { ...type.overline, color: c.textFaint },
   logRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  logName: { ...type.caption, color: c.textMuted, flex: 1 },
+  logName: { ...type.caption, color: c.textMuted },
+  logText: { flex: 1, gap: 2 },
+  logResults: { ...type.caption, color: c.text, fontWeight: '700' },
+  // A race day stands out from the training around it: tinted, bordered, flagged.
+  raceCard: { backgroundColor: c.dangerTint, borderWidth: 1, borderColor: c.danger },
+  raceKicker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+  raceKickerText: { ...type.overline, color: c.danger },
+  raceList: { gap: 2, marginTop: spacing.xs },
+  raceListRow: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, flexWrap: 'wrap' },
+  raceListEvent: { ...type.bodyStrong, color: c.text },
+  raceListMeta: { ...type.caption, color: c.textMuted },
+  raceEvents: { gap: spacing.md },
+  raceEventsLabel: { ...type.label, color: c.text },
+  raceEventRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  raceEventName: { flex: 2 },
+  raceEventSmall: { flex: 1 },
+  raceEventRemove: { paddingBottom: spacing.md },
   error: { ...type.caption, color: c.danger, marginTop: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   editHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

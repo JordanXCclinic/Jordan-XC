@@ -2248,3 +2248,88 @@ begin
   else raise notice 'FAIL: a family changed whether a meeting is checked off';
   end if;
 end $$;
+
+-- Races (0036): a race day on a plan, with its meet and events, and a time
+-- logged for each event.
+reset role;
+do $$
+begin
+  insert into workouts (plan_id, week_number, day_of_week, title, race, meet, race_events)
+  values ('b6100000-0000-0000-0000-000000000001', 1, 6, 'Indoor Opener', true, 'Indoor Opener',
+          '[{"event": "1600m", "heat": "2", "hip": "7"}, {"event": "800m", "heat": null, "hip": "7"}]');
+  raise notice 'PASS: a coach puts a race with its events on a plan';
+exception when others then
+  raise notice 'FAIL: a race could not be put on a plan (%)', sqlerrm;
+end $$;
+
+do $$
+declare refused int := 0;
+begin
+  begin
+    insert into workouts (plan_id, week_number, day_of_week, title, race, rest, meet, race_events)
+    values ('b6100000-0000-0000-0000-000000000001', 2, 1, 'x', true, true, 'Meet', '[{"event": "1600m"}]');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workouts (plan_id, week_number, day_of_week, title, race, race_events)
+    values ('b6100000-0000-0000-0000-000000000001', 2, 2, 'x', true, '[{"event": "1600m"}]');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workouts (plan_id, week_number, day_of_week, title, race, meet, race_events)
+    values ('b6100000-0000-0000-0000-000000000001', 2, 3, 'x', true, 'Meet', '[]');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workouts (plan_id, week_number, day_of_week, title, race, meet, race_events)
+    values ('b6100000-0000-0000-0000-000000000001', 2, 4, 'x', true, 'Meet', '[{"heat": "2"}]');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workouts (plan_id, week_number, day_of_week, title, race_events)
+    values ('b6100000-0000-0000-0000-000000000001', 2, 5, 'x', '[{"event": "1600m"}]');
+  exception when check_violation then refused := refused + 1;
+  end;
+  if refused = 5
+  then raise notice 'PASS: a race is never a rest day, needs its meet and a named event, and events belong only on races';
+  else raise notice 'FAIL: % of 5 bad races were refused', refused;
+  end if;
+end $$;
+
+-- The parent enters Kit's results: a time for the 1600m, the 800m not run.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'b6000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  insert into workout_logs (athlete_id, workout_id, logged_on, race_seconds, notes)
+  select 'b6000000-0000-0000-0000-000000000002', id, '2026-11-21', '{298.32, null}', 'Went out in 72.'
+    from workouts
+   where plan_id = 'b6100000-0000-0000-0000-000000000001' and race;
+  if (select race_seconds[1] from workout_logs
+       where athlete_id = 'b6000000-0000-0000-0000-000000000002' and race_seconds is not null) = 298.32
+  then raise notice 'PASS: race results keep each event''s time to the hundredth';
+  else raise notice 'FAIL: the race time was not kept';
+  end if;
+exception when others then
+  raise notice 'FAIL: a parent could not log race results (%)', sqlerrm;
+end $$;
+
+do $$
+declare refused int := 0;
+begin
+  begin
+    insert into workout_logs (athlete_id, logged_on, race_seconds)
+    values ('b6000000-0000-0000-0000-000000000002', '2026-11-21', '{null, null}');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workout_logs (athlete_id, logged_on, race_seconds)
+    values ('b6000000-0000-0000-0000-000000000002', '2026-11-21', '{-5}');
+  exception when check_violation then refused := refused + 1;
+  end;
+  if refused = 2
+  then raise notice 'PASS: race results need at least one real time';
+  else raise notice 'FAIL: % of 2 bad race results were refused', refused;
+  end if;
+end $$;
+reset role;

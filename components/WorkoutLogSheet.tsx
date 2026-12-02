@@ -30,10 +30,11 @@ export function WorkoutLogSheet({ workout, freeRun = false, athleteId, onClose, 
         key={opened}
         athleteId={athleteId}
         workoutId={workout?.id ?? null}
-        workoutTitle={workout?.title ?? null}
+        workoutTitle={workout?.race ? (workout.meet ?? workout.title) : (workout?.title ?? null)}
         splitCount={workout?.split_count ?? null}
         splitLabel={workout?.split_label ?? null}
         splitLabels={workout?.split_labels ?? null}
+        raceEvents={workout?.race ? workout.race_events : null}
         onCancel={onClose}
         onSaved={onSaved}
       />

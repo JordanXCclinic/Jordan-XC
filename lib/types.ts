@@ -1,3 +1,4 @@
+import type { RaceEvent } from './race';
 import type { NotificationPrefs } from './notifications';
 
 export type AppRole = 'admin' | 'coach' | 'athlete' | 'private_client' | 'parent';
@@ -131,11 +132,17 @@ export type Workout = {
   split_labels: string[] | null;
   /** A rest day, written on purpose so the week counts as complete (0033). */
   rest: boolean;
+  /** A race day: the meet, with a time logged for each event (0036). */
+  race: boolean;
+  meet: string | null;
+  /** The runner's events at the meet, in order, each with its heat and hip number. */
+  race_events: RaceEvent[] | null;
 };
 
 export const WORKOUT_COLUMNS =
   'id, plan_id, week_number, day_of_week, title, description, distance_miles, '
-  + 'distance_miles_max, intensity, split_count, split_label, split_labels, rest';
+  + 'distance_miles_max, intensity, split_count, split_label, split_labels, rest, '
+  + 'race, meet, race_events';
 
 export type MeetingSlot = {
   id: string;
@@ -195,11 +202,16 @@ export type WorkoutLog = {
   logged_by: string | null;
   /** Each rep's time in seconds, in order, for a workout with splits. */
   split_seconds: number[] | null;
+  /**
+   * A race's time for each event, in the order of its events, in seconds to
+   * the hundredth; null for an event not run. numeric, so it may arrive as strings.
+   */
+  race_seconds: (number | string | null)[] | null;
 };
 
 export const WORKOUT_LOG_COLUMNS =
   'id, athlete_id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, '
-  + 'logged_by, split_seconds';
+  + 'logged_by, split_seconds, race_seconds';
 
 export const isCoach = (role: AppRole | undefined): boolean =>
   role === 'admin' || role === 'coach';

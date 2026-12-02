@@ -15,6 +15,7 @@ import {
   parseLocalDateTime,
 } from '../lib/format';
 import { round2 } from '../lib/mileage';
+import { raceResults, type RaceEvent } from '../lib/race';
 import { supabase } from '../lib/supabase';
 import { radius, spacing, type, type Palette } from '../lib/theme';
 
@@ -23,11 +24,18 @@ type EmbeddedWorkout = {
   split_count: number | null;
   split_label: string | null;
   split_labels: string[] | null;
+  race: boolean;
+  meet: string | null;
+  race_events: RaceEvent[] | null;
 };
 
 type LogRow = Omit<
   WorkoutLogEntry,
-  'workout_title' | 'workout_split_count' | 'workout_split_label' | 'workout_split_labels'
+  | 'workout_title'
+  | 'workout_split_count'
+  | 'workout_split_label'
+  | 'workout_split_labels'
+  | 'workout_race_events'
 > & {
   // A many-to-one embed, which PostgREST returns as an object; read an array
   // too rather than trust the inference.
@@ -39,10 +47,11 @@ function toEntry(row: LogRow): WorkoutLogEntry {
   const workout = Array.isArray(workouts) ? workouts[0] : workouts;
   return {
     ...rest,
-    workout_title: workout?.title ?? null,
+    workout_title: workout ? (workout.race ? (workout.meet ?? workout.title) : workout.title) : null,
     workout_split_count: workout?.split_count ?? null,
     workout_split_label: workout?.split_label ?? null,
     workout_split_labels: workout?.split_labels ?? null,
+    workout_race_events: workout?.race ? workout.race_events : null,
   };
 }
 
@@ -79,8 +88,8 @@ export function DayRunsSheet({
     const { data, error: loadError } = await supabase
       .from('workout_logs')
       .select(
-        'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, '
-          + 'workouts(title, split_count, split_label, split_labels)'
+        'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, race_seconds, '
+          + 'workouts(title, split_count, split_label, split_labels, race, meet, race_events)'
       )
       .eq('athlete_id', athleteId)
       .eq('logged_on', day)
@@ -125,6 +134,7 @@ export function DayRunsSheet({
           splitCount={editing.workout_split_count}
           splitLabel={editing.workout_split_label}
           splitLabels={editing.workout_split_labels}
+          raceEvents={editing.workout_race_events}
           entry={editing}
           onCancel={() => setEditing(null)}
           onSaved={changed}
@@ -179,13 +189,27 @@ function RunRow({ run, onPress }: { run: WorkoutLogEntry; onPress?: () => void }
     run.effort ? `Effort ${run.effort}/10` : null,
   ].filter((fact): fact is string => Boolean(fact));
   const splits = formatSplits(run.split_seconds, run.workout_split_labels);
+  const results = raceResults(run.workout_race_events, run.race_seconds);
   const title = run.workout_title ?? 'Run';
 
   const body = (
     <>
       <View style={styles.rowText}>
+        {run.workout_race_events ? (
+          <View style={styles.raceTag}>
+            <Ionicons name="flag" size={12} color={c.danger} />
+            <Text style={styles.raceTagText}>Race</Text>
+          </View>
+        ) : null}
         <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowFacts}>{facts.length ? facts.join(' · ') : 'Marked done'}</Text>
+        {results.map((result, index) => (
+          <Text key={index} style={styles.rowResult}>
+            {result.event} <Text style={styles.rowResultTime}>{result.time}</Text>
+          </Text>
+        ))}
+        {facts.length || results.length === 0 ? (
+          <Text style={styles.rowFacts}>{facts.length ? facts.join(' · ') : 'Marked done'}</Text>
+        ) : null}
         {splits ? <Text style={styles.rowSplits}>Splits: {splits}</Text> : null}
         {run.notes ? <Text style={styles.rowNotes}>{run.notes}</Text> : null}
       </View>
@@ -236,6 +260,10 @@ const makeStyles = (c: Palette) =>
     rowTitle: { ...type.bodyStrong, color: c.text },
     rowFacts: { ...type.body, color: c.textMuted },
     rowSplits: { ...type.caption, color: c.text, marginTop: spacing.xs },
+    raceTag: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    raceTagText: { ...type.overline, color: c.danger },
+    rowResult: { ...type.body, color: c.text },
+    rowResultTime: { ...type.bodyStrong, color: c.danger },
     rowNotes: { ...type.caption, color: c.textMuted, marginTop: spacing.xs },
     edit: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingTop: 2 },
     editText: { ...type.label, color: c.primary },

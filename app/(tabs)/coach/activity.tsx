@@ -20,6 +20,7 @@ import {
   localDateKey,
   milesNumber,
 } from '../../../lib/format';
+import { raceResults, type RaceEvent } from '../../../lib/race';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { WORKOUT_LOG_COLUMNS, isCoach, type WorkoutLog } from '../../../lib/types';
 import { radius, spacing, type, type Palette } from '../../../lib/theme';
@@ -28,7 +29,13 @@ import { useTheme, useThemedStyles } from '../../../lib/appearance';
 /** A hard day, as the roster's week view marks it. */
 const HARD = 8;
 
-type EmbeddedWorkout = { title: string; split_labels: string[] | null };
+type EmbeddedWorkout = {
+  title: string;
+  split_labels: string[] | null;
+  race: boolean;
+  meet: string | null;
+  race_events: RaceEvent[] | null;
+};
 
 type Activity = WorkoutLog & {
   created_at: string;
@@ -77,7 +84,7 @@ export default function Activities() {
 
     const { data, error: loadError } = await supabase
       .from('workout_logs')
-      .select(`${WORKOUT_LOG_COLUMNS}, created_at, workouts(title, split_labels)`)
+      .select(`${WORKOUT_LOG_COLUMNS}, created_at, workouts(title, split_labels, race, meet, race_events)`)
       .eq('logged_on', day)
       .order('created_at', { ascending: false })
       .limit(300);
@@ -201,6 +208,8 @@ export default function Activities() {
             const time = formatDuration(run.duration_seconds);
             const miles = run.distance_miles !== null ? milesNumber(Number(run.distance_miles)) : null;
             const splits = formatSplits(run.split_seconds, workout?.split_labels ?? null);
+            const race = workout?.race ?? false;
+            const results = race ? raceResults(workout?.race_events, run.race_seconds) : [];
             const enteredBy =
               run.logged_by && run.logged_by !== run.athlete_id
                 ? (people[run.logged_by]?.full_name ?? 'a parent')
@@ -208,6 +217,8 @@ export default function Activities() {
             return (
               <Card
                 key={run.id}
+                accent={race ? 'danger' : undefined}
+                style={race ? styles.raceCard : undefined}
                 onPress={() =>
                   router.push({ pathname: '/(tabs)/coach/roster/[id]', params: { id: run.athlete_id } })
                 }
@@ -228,9 +239,25 @@ export default function Activities() {
                   ) : null}
                 </View>
 
-                <Text style={styles.title}>{workout?.title ?? 'Run'}</Text>
+                {race ? (
+                  <View style={styles.raceKicker}>
+                    <Ionicons name="flag" size={14} color={c.danger} />
+                    <Text style={styles.raceKickerText}>Race</Text>
+                  </View>
+                ) : null}
+                <Text style={[styles.title, race && styles.raceTitle]}>
+                  {race ? (workout?.meet ?? workout?.title) : (workout?.title ?? 'Run')}
+                </Text>
 
-                {miles || time || pace ? (
+                {results.length > 0 ? (
+                  <View style={styles.stats}>
+                    {results.map((result, index) => (
+                      <RunStat key={index} label={result.event} value={result.time} />
+                    ))}
+                  </View>
+                ) : null}
+
+                {results.length > 0 && !miles && !time ? null : miles || time || pace ? (
                   <View style={styles.stats}>
                     {miles ? <RunStat label="Distance" value={miles} unit="mi" /> : null}
                     {time ? <RunStat label="Time" value={time} /> : null}
@@ -322,7 +349,11 @@ const makeStyles = (c: Palette) =>
     name: { ...type.bodyStrong, color: c.text },
     when: { ...type.caption, color: c.textMuted, marginTop: 1 },
     title: { ...type.heading, color: c.text, marginTop: spacing.md },
-    stats: { flexDirection: 'row', gap: spacing.xl, marginTop: spacing.sm },
+    raceCard: { backgroundColor: c.dangerTint, borderWidth: 1, borderColor: c.danger },
+    raceKicker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.md },
+    raceKickerText: { ...type.overline, color: c.danger },
+    raceTitle: { marginTop: spacing.xs },
+    stats: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl, rowGap: spacing.sm, marginTop: spacing.sm },
     stat: { gap: 2 },
     statLabel: { ...type.caption, color: c.textMuted },
     statValue: { ...type.title, color: c.text },

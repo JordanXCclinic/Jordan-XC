@@ -17,6 +17,7 @@ import { firstName,
   planDayLabel,
   splitsLabel,
 } from '../../lib/format';
+import { heatAndHip, raceResults } from '../../lib/race';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { currentWeekNumber, planPositionToday, workoutDate } from '../../lib/training';
 import { TRAINING_PLAN_COLUMNS,
@@ -42,6 +43,7 @@ export default function Training() {
   const [paceGroup, setPaceGroup] = useState<number | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loggedIds, setLoggedIds] = useState<Set<string>>(new Set());
+  const [raceTimes, setRaceTimes] = useState<Map<string, (number | string | null)[]>>(new Map());
   const [week, setWeek] = useState(1);
   /** The assignment's start date; every workout's calendar date comes from it. */
   const [startsOn, setStartsOn] = useState<string | null>(null);
@@ -86,18 +88,20 @@ export default function Training() {
         .eq('plan_id', assigned.plan_id)
         .order('week_number')
         .order('day_of_week'),
-      supabase.from('workout_logs').select('workout_id').eq('athlete_id', activeAthleteId),
+      supabase.from('workout_logs').select('workout_id, race_seconds').eq('athlete_id', activeAthleteId),
     ]);
 
     setPlan((planRow as TrainingPlan | null) ?? null);
     setWorkouts((workoutRows as Workout[] | null) ?? []);
-    setLoggedIds(
-      new Set(
-        ((logRows as { workout_id: string | null }[] | null) ?? [])
-          .map((row) => row.workout_id)
-          .filter((id): id is string => Boolean(id))
-      )
-    );
+    const logs =
+      (logRows as { workout_id: string | null; race_seconds: (number | string | null)[] | null }[] | null) ?? [];
+    setLoggedIds(new Set(logs.map((row) => row.workout_id).filter((id): id is string => Boolean(id))));
+    // A race's logged times, to show on its card.
+    const times = new Map<string, (number | string | null)[]>();
+    for (const row of logs) {
+      if (row.workout_id && row.race_seconds && !times.has(row.workout_id)) times.set(row.workout_id, row.race_seconds);
+    }
+    setRaceTimes(times);
     setStartsOn(assigned.starts_on);
     setWeek(currentWeekNumber(assigned.starts_on));
     setLoading(false);
@@ -217,8 +221,13 @@ export default function Training() {
               const isToday = date ? isSameDay(date, now) : false;
               const isPast = date ? !isToday && date < now : false;
               const logged = loggedIds.has(workout.id);
+              const results = workout.race ? raceResults(workout.race_events, raceTimes.get(workout.id)) : [];
               return (
-                <Card key={workout.id} accent={isToday ? 'primary' : undefined}>
+                <Card
+                  key={workout.id}
+                  accent={workout.race ? 'danger' : isToday ? 'primary' : undefined}
+                  style={workout.race ? styles.raceCard : undefined}
+                >
                   <View style={styles.head}>
                     <View style={styles.headLeft}>
                       <Text style={[styles.day, isToday && styles.dayToday]}>
@@ -247,7 +256,37 @@ export default function Training() {
                     ) : null}
                   </View>
 
-                  <Text style={styles.title}>{workout.title}</Text>
+                  {workout.race ? (
+                    <View style={styles.raceKicker}>
+                      <Ionicons name="flag" size={15} color={c.danger} />
+                      <Text style={styles.raceKickerText}>Race day</Text>
+                    </View>
+                  ) : null}
+                  <Text style={styles.title}>{workout.race ? (workout.meet ?? workout.title) : workout.title}</Text>
+
+                  {workout.race && workout.race_events ? (
+                    <View style={styles.raceEvents}>
+                      {workout.race_events.map((event, index) => (
+                        <View key={index} style={styles.raceEvent}>
+                          <Text style={styles.raceEventName}>{event.event}</Text>
+                          {heatAndHip(event) ? (
+                            <Text style={styles.raceEventMeta}>{heatAndHip(event)}</Text>
+                          ) : null}
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+
+                  {results.length > 0 ? (
+                    <View style={styles.results}>
+                      <Text style={styles.resultsHead}>Results</Text>
+                      {results.map((result, index) => (
+                        <Text key={index} style={styles.result}>
+                          {result.event} <Text style={styles.resultTime}>{result.time}</Text>
+                        </Text>
+                      ))}
+                    </View>
+                  ) : null}
 
                   <View style={styles.metaRow}>
                     {formatMileRange(workout.distance_miles, workout.distance_miles_max) ? (
@@ -272,16 +311,20 @@ export default function Training() {
                       style={({ pressed }) => [styles.logButton, pressed && styles.pressed]}
                     >
                       <Ionicons
-                        name={logged ? 'add-circle-outline' : 'checkmark-circle-outline'}
+                        name={logged ? 'add-circle-outline' : workout.race ? 'stopwatch-outline' : 'checkmark-circle-outline'}
                         size={17}
-                        color={c.primary}
+                        color={workout.race ? c.danger : c.primary}
                       />
-                      <Text style={styles.logText}>
+                      <Text style={[styles.logText, workout.race && styles.logTextRace]}>
                         {logged
                           ? 'Log again'
-                          : isParent(role)
-                            ? `Log this for ${firstName(activeAthlete?.full_name)}`
-                            : 'Mark it done'}
+                          : workout.race
+                            ? isParent(role)
+                              ? `Log ${firstName(activeAthlete?.full_name)}’s times`
+                              : 'Log your times'
+                            : isParent(role)
+                              ? `Log this for ${firstName(activeAthlete?.full_name)}`
+                              : 'Mark it done'}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -358,4 +401,17 @@ const makeStyles = (c: Palette) =>
   },
   pressed: { opacity: 0.7 },
   logText: { ...type.label, color: c.primary },
+  logTextRace: { color: c.danger },
+  // A race day stands out from the training around it: tinted, bordered, flagged.
+  raceCard: { backgroundColor: c.dangerTint, borderWidth: 1, borderColor: c.danger },
+  raceKicker: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  raceKickerText: { ...type.overline, color: c.danger },
+  raceEvents: { gap: 2, marginTop: spacing.sm },
+  raceEvent: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm, flexWrap: 'wrap' },
+  raceEventName: { ...type.bodyStrong, color: c.text },
+  raceEventMeta: { ...type.caption, color: c.textMuted },
+  results: { gap: 2, marginTop: spacing.md },
+  resultsHead: { ...type.overline, color: c.textFaint },
+  result: { ...type.body, color: c.text },
+  resultTime: { ...type.bodyStrong, color: c.danger },
 });

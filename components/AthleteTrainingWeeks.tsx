@@ -19,6 +19,7 @@ import {
 } from '../lib/format';
 import { summarizeWeek, type InsightDay } from '../lib/insights';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { heatAndHip, raceResults, type RaceEvent } from '../lib/race';
 import { mondayOf, planWeekOf, workoutDate } from '../lib/training';
 import { WORKOUT_COLUMNS, WORKOUT_LOG_COLUMNS, type Workout, type WorkoutLog } from '../lib/types';
 import { radius, spacing, type, type Palette } from '../lib/theme';
@@ -36,15 +37,24 @@ export type RosterAssignment = {
   pace_group: number | null;
 };
 
-type Run = WorkoutLog & {
-  workouts:
-    | { title: string; split_labels: string[] | null }
-    | { title: string; split_labels: string[] | null }[]
-    | null;
+type EmbeddedWorkout = {
+  title: string;
+  split_labels: string[] | null;
+  race: boolean;
+  meet: string | null;
+  race_events: RaceEvent[] | null;
 };
 
-function workoutOf(run: Run): { title: string; split_labels: string[] | null } | null {
+type Run = WorkoutLog & { workouts: EmbeddedWorkout | EmbeddedWorkout[] | null };
+
+function workoutOf(run: Run): EmbeddedWorkout | null {
   return (Array.isArray(run.workouts) ? run.workouts[0] : run.workouts) ?? null;
+}
+
+/** A workout's name as the runner sees it: a race goes by its meet. */
+function nameOf(workout: { title: string; race: boolean; meet: string | null } | null | undefined): string | null {
+  if (!workout) return null;
+  return workout.race ? (workout.meet ?? workout.title) : workout.title;
 }
 
 /** Whole weeks from one Monday to another, rounded across clock changes. */
@@ -92,7 +102,7 @@ export function AthleteTrainingWeeks({
     const [{ data: runRows }, { data: workoutRows }] = await Promise.all([
       supabase
         .from('workout_logs')
-        .select(`${WORKOUT_LOG_COLUMNS}, workouts(title, split_labels)`)
+        .select(`${WORKOUT_LOG_COLUMNS}, workouts(title, split_labels, race, meet, race_events)`)
         .eq('athlete_id', athleteId)
         .order('logged_on', { ascending: false })
         .limit(1000),
@@ -349,6 +359,7 @@ function DayCard({
   athleteId: string;
   enteredBy: Record<string, string>;
 }) {
+  const c = useTheme();
   const styles = useThemedStyles(makeStyles);
   const heading = `${PLAN_DAYS[index]} · ${formatShortDate(day.date)}`;
 
@@ -361,15 +372,21 @@ function DayCard({
     );
   }
 
+  const race = day.workout?.race ?? false;
   const hardest = day.runs.reduce<number | null>(
     (max, run) => (run.effort !== null && (max === null || run.effort > max) ? run.effort : max),
     null
   );
 
   return (
-    <Card>
+    <Card accent={race ? 'danger' : undefined} style={race ? styles.raceCard : undefined}>
       <View style={styles.dayHead}>
-        <Text style={styles.dayHeading}>{heading.toUpperCase()}</Text>
+        <View style={styles.dayHeadLeft}>
+          {race ? <Ionicons name="flag" size={13} color={c.danger} /> : null}
+          <Text style={[styles.dayHeading, race && styles.raceHeading]}>
+            {race ? `${heading.toUpperCase()} · RACE` : heading.toUpperCase()}
+          </Text>
+        </View>
         {day.status === 'done' ? (
           hardest !== null ? (
             <Badge label={`Effort ${hardest}/10`} tone={hardest >= HARD ? 'danger' : 'primary'} />
@@ -382,7 +399,17 @@ function DayCard({
           <Badge label="Coming up" />
         )}
       </View>
-      <Text style={styles.dayTitle}>{day.workout?.title ?? 'Their own run'}</Text>
+      <Text style={styles.dayTitle}>{nameOf(day.workout) ?? 'Their own run'}</Text>
+      {race && day.workout?.race_events ? (
+        <View style={styles.raceEvents}>
+          {day.workout.race_events.map((event, i) => (
+            <Text key={i} style={styles.raceEvent}>
+              {event.event}
+              {heatAndHip(event) ? <Text style={styles.raceEventMeta}>{`  ${heatAndHip(event)}`}</Text> : null}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       {day.workout && formatMiles(day.workout.distance_miles) && day.runs.length === 0 ? (
         <Text style={styles.dayPlanned}>Planned {formatMiles(day.workout.distance_miles)}</Text>
       ) : null}
@@ -395,13 +422,19 @@ function DayCard({
           .filter(Boolean)
           .join(' · ');
         const splits = formatSplits(run.split_seconds, workoutOf(run)?.split_labels ?? null);
+        const results = raceResults(workoutOf(run)?.race_events, run.race_seconds);
         const extra = day.workout && run.workout_id !== day.workout.id && day.runs.length > 1;
         return (
           <View key={run.id} style={styles.run}>
             {extra || (!day.workout && workoutOf(run)) ? (
-              <Text style={styles.runLabel}>{workoutOf(run)?.title ?? 'Extra run'}</Text>
+              <Text style={styles.runLabel}>{nameOf(workoutOf(run)) ?? 'Extra run'}</Text>
             ) : null}
-            <Text style={styles.runFacts}>{facts || 'Marked done'}</Text>
+            {results.map((result, i) => (
+              <Text key={i} style={styles.result}>
+                {result.event} <Text style={styles.resultTime}>{result.time}</Text>
+              </Text>
+            ))}
+            {facts || results.length === 0 ? <Text style={styles.runFacts}>{facts || 'Marked done'}</Text> : null}
             {splits ? <Text style={styles.runSplits}>Splits: {splits}</Text> : null}
             {run.logged_by && run.logged_by !== athleteId ? (
               <Text style={styles.runBy}>Entered by {enteredBy[run.logged_by] ?? 'a parent'}</Text>
@@ -418,7 +451,7 @@ function NoteRow({ run }: { run: Run }) {
   const date = parseLocalDateTime(run.logged_on, '00:00');
   const when = [
     date ? `${PLAN_DAYS[(date.getDay() + 6) % 7]}, ${formatShortDate(date)}` : run.logged_on,
-    workoutOf(run)?.title ?? 'Their own run',
+    nameOf(workoutOf(run)) ?? 'Their own run',
     formatMiles(run.distance_miles),
   ]
     .filter(Boolean)
@@ -497,6 +530,14 @@ const makeStyles = (c: Palette) =>
     restText: { ...type.caption, color: c.textMuted },
     dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
     dayHeading: { ...type.overline, color: c.textMuted },
+    dayHeadLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+    raceCard: { backgroundColor: c.dangerTint, borderWidth: 1, borderColor: c.danger },
+    raceHeading: { color: c.danger },
+    raceEvents: { gap: 2, marginTop: spacing.xs },
+    raceEvent: { ...type.bodyStrong, color: c.text },
+    raceEventMeta: { ...type.caption, color: c.textMuted, fontWeight: '400' },
+    result: { ...type.body, color: c.text },
+    resultTime: { ...type.bodyStrong, color: c.danger },
     dayTitle: { ...type.bodyStrong, color: c.text, marginTop: spacing.sm },
     dayPlanned: { ...type.caption, color: c.textMuted, marginTop: 2 },
     run: { marginTop: spacing.sm, gap: 2 },

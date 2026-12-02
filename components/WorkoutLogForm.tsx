@@ -15,6 +15,7 @@ import {
   parseLocalDateTime,
 } from '../lib/format';
 import { weekDays } from '../lib/mileage';
+import { formatRaceTime, heatAndHip, parseRaceTime, type RaceEvent } from '../lib/race';
 import { mondayOf, planDayToday } from '../lib/training';
 import { supabase } from '../lib/supabase';
 import { radius, spacing, type, type Palette } from '../lib/theme';
@@ -40,6 +41,10 @@ export type WorkoutLogEntry = {
   workout_split_count: number | null;
   workout_split_label: string | null;
   workout_split_labels: string[] | null;
+  /** A race's time for each event, in seconds; null for an event not run. */
+  race_seconds: (number | string | null)[] | null;
+  /** The race's events, when the workout is a race. */
+  workout_race_events: RaceEvent[] | null;
 };
 
 function dayLabel(day: Date, today: Date): string {
@@ -89,6 +94,7 @@ export function WorkoutLogForm({
   splitCount = null,
   splitLabel = null,
   splitLabels = null,
+  raceEvents = null,
   entry,
   onCancel,
   onSaved,
@@ -103,6 +109,8 @@ export function WorkoutLogForm({
   splitLabel?: string | null;
   /** A ladder: each rep's own distance, in order. */
   splitLabels?: string[] | null;
+  /** Set when the workout is a race: one time box for each event. */
+  raceEvents?: RaceEvent[] | null;
   /** A run to change. Without one, the form logs a new run. */
   entry?: WorkoutLogEntry;
   onCancel: () => void;
@@ -128,6 +136,16 @@ export function WorkoutLogForm({
     Array.from({ length: Math.max(splitCount ?? 0, entry?.split_seconds?.length ?? 0) }, (_, rep) =>
       formatDuration(entry?.split_seconds?.[rep] ?? null) ?? ''
     )
+  );
+  const isRace = raceEvents !== null && raceEvents.length > 0;
+  // One box per event. A log saved before the coach took an event off keeps
+  // every time it already has.
+  const [raceTimes, setRaceTimes] = useState<string[]>(() =>
+    isRace
+      ? Array.from({ length: Math.max(raceEvents.length, entry?.race_seconds?.length ?? 0) }, (_, index) =>
+          formatRaceTime(entry?.race_seconds?.[index] ?? null) ?? ''
+        )
+      : []
   );
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -169,6 +187,25 @@ export function WorkoutLogForm({
       splitSeconds.push(seconds);
     }
 
+    // A race: a time for each event run, in the events' order; blank is not run.
+    const raceSeconds: (number | null)[] = [];
+    for (const [index, typed] of raceTimes.map((time) => time.trim()).entries()) {
+      if (!typed) {
+        raceSeconds.push(null);
+        continue;
+      }
+      const time = parseRaceTime(typed);
+      if (time === null) {
+        setError(`${raceEvents?.[index]?.event ?? `Event ${index + 1}`}: write the time like 4:58.32 or 58.3.`);
+        return;
+      }
+      raceSeconds.push(time);
+    }
+    if (isRace && !raceSeconds.some((time) => time !== null)) {
+      setError('Put in your time for at least one event.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
 
@@ -179,6 +216,7 @@ export function WorkoutLogForm({
       effort,
       notes: notes.trim() || null,
       split_seconds: splitSeconds.length > 0 ? splitSeconds : null,
+      race_seconds: isRace ? raceSeconds : null,
     };
     const { error: saveError } = entry
       ? await supabase.from('workout_logs').update(values).eq('id', entry.id)
@@ -209,24 +247,61 @@ export function WorkoutLogForm({
 
   return (
     <>
-      <Text style={styles.kicker}>
-        {entry ? 'Change this run' : workoutId ? 'Log this workout' : 'Log a run'}
-      </Text>
+      <View style={styles.kickerRow}>
+        {isRace ? <Ionicons name="flag" size={14} color={c.danger} /> : null}
+        <Text style={[styles.kicker, isRace && styles.raceKicker]}>
+          {isRace
+            ? entry
+              ? 'Change your results'
+              : 'Log your race'
+            : entry
+              ? 'Change this run'
+              : workoutId
+                ? 'Log this workout'
+                : 'Log a run'}
+        </Text>
+      </View>
       <Text style={styles.title}>{workoutTitle ?? 'A run of your own'}</Text>
 
       <ChipSelect label="Which day?" options={days} value={day} onChange={setDay} />
 
+      {isRace ? (
+        <View style={styles.splitsBlock}>
+          <Text style={styles.label}>Your times</Text>
+          <Text style={styles.hint}>
+            Each event’s time, like 4:58.32 or 58.3. Leave any event you didn’t run blank.
+          </Text>
+          {raceTimes.map((time, index) => {
+            const event = raceEvents[index];
+            const meta = event ? heatAndHip(event) : '';
+            return (
+              <TextField
+                key={index}
+                label={`${event?.event ?? `Event ${index + 1}`}${meta ? ` · ${meta}` : ''}`}
+                value={time}
+                onChangeText={(next) =>
+                  setRaceTimes((current) => current.map((value, i) => (i === index ? next : value)))
+                }
+                placeholder={index === 0 ? '4:58.32' : '2:10.4'}
+                keyboardType="numbers-and-punctuation"
+              />
+            );
+          })}
+        </View>
+      ) : null}
+
       <TextField
-        label="Distance (miles)"
+        label={isRace ? 'Miles today' : 'Distance (miles)'}
         required={!workoutId}
         value={distance}
         onChangeText={setDistance}
-        placeholder="6.2"
+        placeholder={isRace ? '5' : '6.2'}
+        hint={isRace ? 'Optional. Warm-up, races and cool-down together, for your weekly miles.' : undefined}
         keyboardType="decimal-pad"
       />
-      <DurationField label="Time" value={duration} onChange={setDuration} />
+      {!isRace ? <DurationField label="Time" value={duration} onChange={setDuration} /> : null}
 
-      {pace ? (
+      {pace && !isRace ? (
         <View style={styles.pace} accessibilityLiveRegion="polite">
           <Ionicons name="speedometer-outline" size={18} color={c.primary} />
           <Text style={styles.paceText}>
@@ -289,7 +364,11 @@ export function WorkoutLogForm({
         label="Notes for your coach"
         value={notes}
         onChangeText={setNotes}
-        placeholder="Legs felt heavy on the last two miles."
+        placeholder={
+          isRace
+            ? 'Went out too fast in the mile. Felt strong in the 800.'
+            : 'Legs felt heavy on the last two miles.'
+        }
         multiline
       />
 
@@ -315,7 +394,9 @@ export function WorkoutLogForm({
         confirmingDelete ? (
           <View style={styles.confirm}>
             <Text style={styles.confirmText}>
-              Delete this run? It comes off the week’s miles, and the coach no longer sees it.
+              {isRace
+                ? 'Delete these results? The coach no longer sees your times or notes.'
+                : 'Delete this run? It comes off the week’s miles, and the coach no longer sees it.'}
             </Text>
             <View style={styles.actions}>
               <Button
@@ -335,7 +416,7 @@ export function WorkoutLogForm({
           </View>
         ) : (
           <Button
-            label="Delete this run"
+            label={isRace ? 'Delete these results' : 'Delete this run'}
             variant="ghost"
             icon="trash-outline"
             disabled={saving}
@@ -350,6 +431,8 @@ export function WorkoutLogForm({
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
     kicker: { ...type.overline, color: c.primary },
+    kickerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    raceKicker: { color: c.danger },
     title: { ...type.title, color: c.text, marginTop: -spacing.sm },
     label: { ...type.label, color: c.text },
     hint: { ...type.caption, color: c.textFaint },
