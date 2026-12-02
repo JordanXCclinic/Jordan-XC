@@ -107,7 +107,9 @@ without building that first.
 ## Vocabulary
 
 A **practice** is a scheduled session. A **training plan** contains **workouts**
-keyed by week and day, assigned to an athlete via **plan_assignments**. An
+keyed by week and day, assigned to an athlete via **plan_assignments**. A **race** is a workout with
+`race` set: a `meet` and its `race_events` (event, heat, hip number), logged with
+one time per event in `workout_logs.race_seconds`. An
 **announcement** is time-sensitive clinic news; a **post** is evergreen
 educational content (the Learn tab). A **meeting slot** is a time the coach has
 opened for a one-on-one; a family claims one through `book_meeting_slot()`,
