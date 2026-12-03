@@ -19,6 +19,7 @@ export default function CoachLayout() {
       <Stack.Screen name="posts" options={{ title: 'Learn' }} />
       <Stack.Screen name="meetings" options={{ title: 'Meetings' }} />
       <Stack.Screen name="activity" options={{ title: 'Activities' }} />
+      <Stack.Screen name="races" options={{ title: 'Races' }} />
       <Stack.Screen name="plans/index" options={{ title: 'Training plans' }} />
       <Stack.Screen name="plans/[id]" options={{ title: 'Plan' }} />
       <Stack.Screen name="attendance/[id]" options={{ title: 'Attendance' }} />

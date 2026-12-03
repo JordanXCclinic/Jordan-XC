@@ -1,4 +1,4 @@
-import { formatRaceTime, heatAndHip, parseRaceTime, raceResults } from '../lib/race';
+import { formatRaceTime, heatAndHip, parseRaceTime, raceResults, upcomingRaces } from '../lib/race';
 
 describe('parseRaceTime', () => {
   it('reads times the way runners type them, to the hundredth', () => {
@@ -56,5 +56,41 @@ describe('raceResults', () => {
       { event: 'Event 2', time: '2:10' },
     ]);
     expect(raceResults(events, null)).toEqual([]);
+  });
+});
+
+describe('upcomingRaces', () => {
+  const opener = [{ event: '1600m', heat: '2', hip: '7' }];
+  const workouts = [
+    // Saturday of week 4 of a plan starting Mon Nov 9: Dec 5.
+    { plan_id: 'p1', week_number: 4, day_of_week: 6, title: 'Opener', meet: 'Birmingham Indoor Opener', race_events: opener },
+    // Week 1's Saturday, Nov 14: already run.
+    { plan_id: 'p1', week_number: 1, day_of_week: 6, title: 'Time trial', meet: 'Time trial', race_events: opener },
+    { plan_id: 'p2', week_number: 2, day_of_week: 6, title: 'x', meet: 'birmingham indoor opener ', race_events: [{ event: '800m', heat: null, hip: '12' }] },
+    { plan_id: 'p2', week_number: 3, day_of_week: 3, title: 'Vulcan', meet: 'Vulcan Invitational', race_events: null },
+  ];
+  const assignments = [
+    { plan_id: 'p1', athlete_id: 'henry', starts_on: '2026-11-09' },
+    // On p2 from Nov 23, so its week 2 Saturday is Dec 5 too.
+    { plan_id: 'p2', athlete_id: 'ava', starts_on: '2026-11-23' },
+    { plan_id: 'p2', athlete_id: 'nostart', starts_on: null },
+  ];
+  const names = { henry: 'Henry Price', ava: 'Ava Brooks' };
+
+  it('lists races still to come by date, then meet, then runner', () => {
+    const days = upcomingRaces(workouts, assignments, names, new Date(2026, 11, 3, 15));
+    expect(days.map((day) => day.key)).toEqual(['2026-12-05', '2026-12-09']);
+    expect(days[0]!.meets).toHaveLength(1);
+    expect(days[0]!.meets[0]!.meet).toBe('Birmingham Indoor Opener');
+    expect(days[0]!.meets[0]!.runners.map((runner) => [runner.name, runner.events[0]!.event, runner.week])).toEqual([
+      ['Ava Brooks', '800m', 2],
+      ['Henry Price', '1600m', 4],
+    ]);
+    expect(days[1]!.meets[0]).toMatchObject({ meet: 'Vulcan Invitational', runners: [{ name: 'Ava Brooks', events: [] }] });
+  });
+
+  it('keeps a race on its own day, then drops it', () => {
+    expect(upcomingRaces(workouts, assignments, names, new Date(2026, 11, 5, 21))[0]!.key).toBe('2026-12-05');
+    expect(upcomingRaces(workouts, assignments, names, new Date(2026, 11, 6, 8))[0]!.key).toBe('2026-12-09');
   });
 });

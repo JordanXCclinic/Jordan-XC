@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Logo } from '../../../components/Logo';
 import { EmptyState, Screen, SectionHeader } from '../../../components/Screen';
 import { useAuth } from '../../../lib/auth';
-import { firstName, localDateKey } from '../../../lib/format';
+import { firstName, isSameDay, localDateKey } from '../../../lib/format';
+import type { RaceDay } from '../../../lib/race';
+import { fetchUpcomingRaces } from '../../../lib/raceSchedule';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { isCoach } from '../../../lib/types';
 import { radius, shadow, spacing, type, type Palette } from '../../../lib/theme';
@@ -80,6 +82,23 @@ const TOOLS = [
   },
 ];
 
+/** "Next: Sat, Dec 5 · Birmingham Indoor Opener", for the Upcoming races card. The
+ *  date leads, so a long meet name is what gets cut off on a narrow phone. */
+function raceSummary(days: RaceDay[]): string {
+  const next = days[0];
+  if (!next) return 'No races on any plan yet';
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const when = isSameDay(next.date, today)
+    ? 'today'
+    : isSameDay(next.date, tomorrow)
+      ? 'tomorrow'
+      : next.date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const names = next.meets.map((meet) => meet.meet).join(', ');
+  return `Next: ${when.charAt(0).toUpperCase()}${when.slice(1)} · ${names}`;
+}
+
 export default function CoachHome() {
 
   const c = useTheme();
@@ -88,6 +107,8 @@ export default function CoachHome() {
 
   const { profile, role } = useAuth();
   const [counts, setCounts] = useState<Counts>(ZERO);
+  /** Races still to come on any plan, soonest first. */
+  const [races, setRaces] = useState<RaceDay[]>([]);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !isCoach(role)) return;
@@ -96,7 +117,7 @@ export default function CoachHome() {
     // head:true asks Postgres for the count without shipping any rows back.
     const count = { count: 'exact' as const, head: true };
 
-    const [athletes, codes, practices, meetings, drafts, runs] = await Promise.all([
+    const [athletes, codes, practices, meetings, drafts, runs, upcoming] = await Promise.all([
       supabase.from('profiles').select('id', count).in('role', ['athlete', 'private_client']),
       supabase.from('invite_codes').select('id', count).is('redeemed_at', null),
       supabase.from('practices').select('id', count).gte('starts_at', now).neq('status', 'cancelled'),
@@ -108,7 +129,9 @@ export default function CoachHome() {
         .is('done_at', null),
       supabase.from('announcements').select('id', count).is('published_at', null),
       supabase.from('workout_logs').select('id', count).eq('logged_on', localDateKey(new Date())),
+      fetchUpcomingRaces(),
     ]);
+    setRaces(upcoming.days);
 
     setCounts({
       athletes: athletes.count ?? 0,
@@ -177,6 +200,25 @@ export default function CoachHome() {
             {counts.runsToday === 0
               ? 'No runs logged yet today'
               : `${counts.runsToday} ${counts.runsToday === 1 ? 'run' : 'runs'} logged today`}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.textFaint} />
+      </Pressable>
+
+      {/* Every race on every plan in one list, rather than scrolling plans. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Upcoming races. ${raceSummary(races)}`}
+        onPress={() => router.push('/(tabs)/coach/races')}
+        style={({ pressed }) => [styles.feed, pressed && styles.pressed]}
+      >
+        <View style={[styles.feedIcon, styles.raceIcon]}>
+          <Ionicons name="flag" size={22} color={c.textInverse} />
+        </View>
+        <View style={styles.feedText}>
+          <Text style={styles.feedTitle}>Upcoming races</Text>
+          <Text style={styles.feedSubtitle} numberOfLines={1}>
+            {raceSummary(races)}
           </Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={c.textFaint} />
@@ -273,6 +315,7 @@ const makeStyles = (c: Palette) =>
   feedText: { flex: 1, minWidth: 0 },
   feedTitle: { ...type.bodyStrong, color: c.text },
   feedSubtitle: { ...type.caption, color: c.textMuted, marginTop: 2 },
+  raceIcon: { backgroundColor: c.dangerSurface },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tool: {
     flexGrow: 1,

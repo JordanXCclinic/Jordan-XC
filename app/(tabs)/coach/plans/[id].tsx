@@ -86,7 +86,8 @@ export default function PlanEditor() {
 
   const styles = useThemedStyles(makeStyles);
 
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // week: open on this plan week, as Upcoming races asks for a race's week.
+  const { id, week: weekParam } = useLocalSearchParams<{ id: string; week?: string }>();
   const { profile } = useAuth();
 
   const [plan, setPlan] = useState<EditablePlan | null>(null);
@@ -175,8 +176,12 @@ export default function PlanEditor() {
 
     const loadedPlan = (planRow as EditablePlan | null) ?? null;
     setPlan(loadedPlan);
-    // Open on this week of the plan, not week 1, once it is under way.
-    if (!loadedOnce.current && loadedPlan?.starts_on) {
+    // Open on the week asked for, else this week of the plan, not week 1,
+    // once it is under way.
+    const askedWeek = Number(weekParam);
+    if (!loadedOnce.current && Number.isInteger(askedWeek) && askedWeek >= 1) {
+      setWeek(askedWeek);
+    } else if (!loadedOnce.current && loadedPlan?.starts_on) {
       setWeek(Math.max(1, planWeekOf(loadedPlan.starts_on, new Date()) ?? 1));
     }
     setWorkouts((workoutRows as Workout[] | null) ?? []);

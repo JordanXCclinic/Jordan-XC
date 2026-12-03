@@ -4,6 +4,9 @@
  * tested on its own.
  */
 
+import { localDateKey } from './format';
+import { workoutDate } from './training';
+
 export type RaceEvent = {
   /** What is run: "1600m", "Mile", "4x400 relay". */
   event: string;
@@ -70,4 +73,87 @@ export function raceResults(
     const time = formatRaceTime(value);
     return time ? [{ event: events?.[index]?.event ?? `Event ${index + 1}`, time }] : [];
   });
+}
+
+/** One runner's entry at a meet: their events, and the plan the race is on. */
+export type RaceEntry = {
+  athleteId: string;
+  name: string;
+  planId: string;
+  /** The plan week the race is in, to open the plan on it. */
+  week: number;
+  events: RaceEvent[];
+};
+
+export type MeetOnDay = { meet: string; runners: RaceEntry[] };
+
+export type RaceDay = {
+  /** "2026-12-05". */
+  key: string;
+  date: Date;
+  meets: MeetOnDay[];
+};
+
+/**
+ * Every race still to come across the plans, for the coach: by date, then by
+ * meet, then by runner. A race is a plan day, so its date is the runner's own:
+ * the plan's week and day counted from when that runner's assignment starts.
+ * Today's races stay on until the day is over.
+ */
+export function upcomingRaces(
+  workouts: {
+    plan_id: string;
+    week_number: number;
+    day_of_week: number;
+    title: string;
+    meet: string | null;
+    race_events: RaceEvent[] | null;
+  }[],
+  assignments: { plan_id: string; athlete_id: string; starts_on: string | null }[],
+  names: Record<string, string>,
+  today: Date = new Date()
+): RaceDay[] {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = new Map<string, { date: Date; meets: Map<string, MeetOnDay> }>();
+
+  for (const workout of workouts) {
+    const meetName = (workout.meet ?? workout.title).trim();
+    for (const assignment of assignments) {
+      if (assignment.plan_id !== workout.plan_id || !assignment.starts_on) continue;
+      const date = workoutDate(assignment.starts_on, workout.week_number, workout.day_of_week);
+      if (!date || date < start) continue;
+
+      const key = localDateKey(date);
+      let day = days.get(key);
+      if (!day) {
+        day = { date, meets: new Map() };
+        days.set(key, day);
+      }
+      // The same meet typed twice on two plans is still one meet.
+      const meetKey = meetName.toLowerCase();
+      let meet = day.meets.get(meetKey);
+      if (!meet) {
+        meet = { meet: meetName, runners: [] };
+        day.meets.set(meetKey, meet);
+      }
+      meet.runners.push({
+        athleteId: assignment.athlete_id,
+        name: names[assignment.athlete_id] ?? 'An athlete',
+        planId: workout.plan_id,
+        week: workout.week_number,
+        events: workout.race_events ?? [],
+      });
+    }
+  }
+
+  const byName = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+  return [...days.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, day]) => ({
+      key,
+      date: day.date,
+      meets: [...day.meets.values()]
+        .sort((a, b) => byName(a.meet, b.meet))
+        .map((meet) => ({ ...meet, runners: meet.runners.sort((a, b) => byName(a.name, b.name)) })),
+    }));
 }
