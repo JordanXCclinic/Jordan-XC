@@ -5,6 +5,7 @@ import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
 import { EmptyState, LoadingState, Screen } from '../../components/Screen';
 import { SegmentedControl } from '../../components/SegmentedControl';
+import type { WorkoutLogEntry } from '../../components/WorkoutLogForm';
 import { WorkoutLogSheet } from '../../components/WorkoutLogSheet';
 import { useAthlete } from '../../lib/athlete';
 import { useAuth } from '../../lib/auth';
@@ -30,6 +31,31 @@ import { TRAINING_PLAN_COLUMNS,
 import { radius, spacing, type, type Palette } from '../../lib/theme';
 import { useTheme, useThemedStyles } from '../../lib/appearance';
 
+/** A logged run as this screen reads it back: enough to show and change a race. */
+type RaceLog = {
+  id: string;
+  workout_id: string | null;
+  logged_on: string;
+  distance_miles: number | string | null;
+  duration_seconds: number | null;
+  effort: number | null;
+  notes: string | null;
+  split_seconds: number[] | null;
+  race_seconds: (number | string | null)[] | null;
+};
+
+/** A race's logged results, in the shape the log form changes. */
+function entryFor(log: RaceLog, workout: Workout): WorkoutLogEntry {
+  return {
+    ...log,
+    workout_title: workout.meet ?? workout.title,
+    workout_split_count: null,
+    workout_split_label: null,
+    workout_split_labels: null,
+    workout_race_events: workout.race_events,
+  };
+}
+
 export default function Training() {
 
   const c = useTheme();
@@ -43,12 +69,15 @@ export default function Training() {
   const [paceGroup, setPaceGroup] = useState<number | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loggedIds, setLoggedIds] = useState<Set<string>>(new Set());
-  const [raceTimes, setRaceTimes] = useState<Map<string, (number | string | null)[]>>(new Map());
+  /** Each race's newest logged results, to show on its card and to change. */
+  const [raceLogs, setRaceLogs] = useState<Map<string, RaceLog>>(new Map());
   const [week, setWeek] = useState(1);
   /** The assignment's start date; every workout's calendar date comes from it. */
   const [startsOn, setStartsOn] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [logging, setLogging] = useState<Workout | null>(null);
+  /** Set when the sheet is changing results already logged, not adding new ones. */
+  const [editing, setEditing] = useState<WorkoutLogEntry | null>(null);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !activeAthleteId) {
@@ -88,20 +117,26 @@ export default function Training() {
         .eq('plan_id', assigned.plan_id)
         .order('week_number')
         .order('day_of_week'),
-      supabase.from('workout_logs').select('workout_id, race_seconds').eq('athlete_id', activeAthleteId),
+      // Newest first, so a race shows and changes its latest results.
+      supabase
+        .from('workout_logs')
+        .select(
+          'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, race_seconds'
+        )
+        .eq('athlete_id', activeAthleteId)
+        .order('created_at', { ascending: false }),
     ]);
 
     setPlan((planRow as TrainingPlan | null) ?? null);
     setWorkouts((workoutRows as Workout[] | null) ?? []);
-    const logs =
-      (logRows as { workout_id: string | null; race_seconds: (number | string | null)[] | null }[] | null) ?? [];
+    const logs = (logRows as RaceLog[] | null) ?? [];
     setLoggedIds(new Set(logs.map((row) => row.workout_id).filter((id): id is string => Boolean(id))));
-    // A race's logged times, to show on its card.
-    const times = new Map<string, (number | string | null)[]>();
+    // A race's newest results, to show on its card and to open for changing.
+    const latest = new Map<string, RaceLog>();
     for (const row of logs) {
-      if (row.workout_id && row.race_seconds && !times.has(row.workout_id)) times.set(row.workout_id, row.race_seconds);
+      if (row.workout_id && row.race_seconds && !latest.has(row.workout_id)) latest.set(row.workout_id, row);
     }
-    setRaceTimes(times);
+    setRaceLogs(latest);
     setStartsOn(assigned.starts_on);
     setWeek(currentWeekNumber(assigned.starts_on));
     setLoading(false);
@@ -221,7 +256,8 @@ export default function Training() {
               const isToday = date ? isSameDay(date, now) : false;
               const isPast = date ? !isToday && date < now : false;
               const logged = loggedIds.has(workout.id);
-              const results = workout.race ? raceResults(workout.race_events, raceTimes.get(workout.id)) : [];
+              const raceLog = workout.race ? raceLogs.get(workout.id) : undefined;
+              const results = raceLog ? raceResults(workout.race_events, raceLog.race_seconds) : [];
               return (
                 <Card
                   key={workout.id}
@@ -307,24 +343,41 @@ export default function Training() {
                   {canLog && !workout.rest ? (
                     <Pressable
                       accessibilityRole="button"
-                      onPress={() => setLogging(workout)}
+                      onPress={() => {
+                        // A race already logged opens those results to change
+                        // them, rather than saving a second set beside them.
+                        setEditing(raceLog ? entryFor(raceLog, workout) : null);
+                        setLogging(workout);
+                      }}
                       style={({ pressed }) => [styles.logButton, pressed && styles.pressed]}
                     >
                       <Ionicons
-                        name={logged ? 'add-circle-outline' : workout.race ? 'stopwatch-outline' : 'checkmark-circle-outline'}
+                        name={
+                          raceLog
+                            ? 'create-outline'
+                            : logged
+                              ? 'add-circle-outline'
+                              : workout.race
+                                ? 'stopwatch-outline'
+                                : 'checkmark-circle-outline'
+                        }
                         size={17}
                         color={workout.race ? c.danger : c.primary}
                       />
                       <Text style={[styles.logText, workout.race && styles.logTextRace]}>
-                        {logged
-                          ? 'Log again'
-                          : workout.race
-                            ? isParent(role)
-                              ? `Log ${firstName(activeAthlete?.full_name)}’s times`
-                              : 'Log your times'
-                            : isParent(role)
-                              ? `Log this for ${firstName(activeAthlete?.full_name)}`
-                              : 'Mark it done'}
+                        {raceLog
+                          ? isParent(role)
+                            ? `Change ${firstName(activeAthlete?.full_name)}’s times`
+                            : 'Change your times'
+                          : logged
+                            ? 'Log again'
+                            : workout.race
+                              ? isParent(role)
+                                ? `Log ${firstName(activeAthlete?.full_name)}’s times`
+                                : 'Log your times'
+                              : isParent(role)
+                                ? `Log this for ${firstName(activeAthlete?.full_name)}`
+                                : 'Mark it done'}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -338,10 +391,15 @@ export default function Training() {
       {activeAthleteId ? (
         <WorkoutLogSheet
           workout={logging}
+          entry={editing}
           athleteId={activeAthleteId}
-          onClose={() => setLogging(null)}
+          onClose={() => {
+            setLogging(null);
+            setEditing(null);
+          }}
           onSaved={() => {
             setLogging(null);
+            setEditing(null);
             void load();
           }}
         />

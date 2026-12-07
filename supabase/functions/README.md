@@ -3,7 +3,31 @@
 ## `notify`
 
 Sends a push when a coach posts an announcement, a practice, or a Learn session,
-opens meeting times, assigns a training plan, or adds or changes a workout.
+opens meeting times, sets up a call with a runner, assigns a training plan, adds
+or changes a workout, or adds or changes a race.
+
+### Changing the wording
+
+Everything the notifications say is in one block at the top of
+`notify/index.ts`, under **WHAT THE NOTIFICATIONS SAY**. Change the words
+between the quote marks; the `{fill-ins}` each one can use are listed above it.
+Announcements are not in the block, because they send their own title and text.
+
+Phones get new wording only once the function is deployed again: in the
+Supabase dashboard, open **Edge Functions → notify → Code**, replace the code
+with the new `index.ts`, and press **Deploy**. Or, from a computer with the
+Supabase CLI, run `supabase functions deploy notify`.
+
+### Who hears about what
+
+| Alert | Who | Throttle |
+|---|---|---|
+| Announcement, practice, Learn session | Whoever can see it (`push_recipients()`) | — |
+| New meeting times | Families with meeting alerts on (`meeting_slot_recipients()`) | One per sitting |
+| Call the coach set up | That runner and their parents (`coach_call_recipients()`) | — |
+| New training plan | That runner and their parents (`assignment_recipients()`) | — |
+| Workout added or changed, race changed | The plan's runners and parents (`workout_recipients()`) | Once in 30 minutes |
+| Race added | The plan's runners and parents (`race_recipients()`) | None; it restarts the 30 minutes |
 
 It resolves who to send to by calling `push_recipients()`, which calls the same
 `can_see_audience()` the row-level policies use. That is deliberate: a push can

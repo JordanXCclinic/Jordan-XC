@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from './Button';
 import { Card } from './Card';
 import { EmptyState, LoadingState } from './Screen';
-import { formatDuration } from '../lib/format';
+import { formatRaceTime } from '../lib/race';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { PERSONAL_BEST_COLUMNS,
   PB_EVENTS,
@@ -116,7 +116,7 @@ export function AthleteSummary({
             {ordered.map((best) => (
               <View key={best.id} style={styles.pb}>
                 <Text style={styles.pbEvent}>{best.event}</Text>
-                <Text style={styles.pbTime}>{formatDuration(best.result_seconds)}</Text>
+                <Text style={styles.pbTime}>{formatRaceTime(best.result_seconds)}</Text>
               </View>
             ))}
           </View>

@@ -6,7 +6,8 @@ import { Card } from './Card';
 import { ChipSelect, TextField } from './Field';
 import { LoadingState } from './Screen';
 import { useAuth } from '../lib/auth';
-import { firstName, formatDuration, parseDuration } from '../lib/format';
+import { firstName } from '../lib/format';
+import { formatRaceTime, parseRaceTime } from '../lib/race';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { ATHLETE_PROFILE_COLUMNS,
   GRADES,
@@ -120,7 +121,7 @@ export function AthleteProfileForm({
 
     const filled: Record<string, string> = {};
     for (const best of (bests as PersonalBest[] | null) ?? []) {
-      filled[best.event] = formatDuration(best.result_seconds) ?? '';
+      filled[best.event] = formatRaceTime(best.result_seconds) ?? '';
     }
     setTimes(filled);
     setLoading(false);
@@ -142,8 +143,10 @@ export function AthleteProfileForm({
     for (const event of PB_EVENTS) {
       const raw = times[event]?.trim();
       if (!raw) continue;
-      const seconds = parseDuration(raw);
-      if (seconds === null) problems[event] = 'Use mm:ss, like 18:23';
+      // Hundredths are there for anyone who has them, never required:
+      // "4:58" and "4:58.32" both save (0037).
+      const seconds = parseRaceTime(raw);
+      if (seconds === null) problems[event] = 'Use mm:ss, like 18:23, or add hundredths: 4:58.32';
       else parsed.push({ event, seconds });
     }
 
@@ -242,8 +245,8 @@ export function AthleteProfileForm({
         <Text style={styles.cardTitle}>Personal bests</Text>
         <Text style={styles.cardHint}>
           {self
-            ? 'Anything you have run. Leave the rest blank \u2014 you can add them as the season goes.'
-            : `Anything ${firstName(athleteName)} has run. Leave the rest blank \u2014 they can be added as the season goes.`}
+            ? 'Anything you have run. Leave the rest blank \u2014 you can add them as the season goes. Hundredths are optional: 4:58 or 4:58.32.'
+            : `Anything ${firstName(athleteName)} has run. Leave the rest blank \u2014 they can be added as the season goes. Hundredths are optional: 4:58 or 4:58.32.`}
         </Text>
         <View style={styles.fields}>
           {PB_EVENTS.map((event) => (

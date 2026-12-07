@@ -1,4 +1,4 @@
-import { formatRaceTime, heatAndHip, parseRaceTime, raceResults, upcomingRaces } from '../lib/race';
+import { formatRaceTime, heatAndHip, parseRaceTime, raceResults, runnerRaces, upcomingRaces } from '../lib/race';
 
 describe('parseRaceTime', () => {
   it('reads times the way runners type them, to the hundredth', () => {
@@ -92,5 +92,25 @@ describe('upcomingRaces', () => {
   it('keeps a race on its own day, then drops it', () => {
     expect(upcomingRaces(workouts, assignments, names, new Date(2026, 11, 5, 21))[0]!.key).toBe('2026-12-05');
     expect(upcomingRaces(workouts, assignments, names, new Date(2026, 11, 6, 8))[0]!.key).toBe('2026-12-09');
+  });
+});
+
+describe('runnerRaces', () => {
+  it('puts each race on its runner’s own date, past and to come, soonest first', () => {
+    const workouts = [
+      { id: 'w2', plan_id: 'p1', week_number: 2, day_of_week: 6, title: 'x', meet: 'Vulcan Invitational', race_events: null },
+      { id: 'w1', plan_id: 'p1', week_number: 1, day_of_week: 6, title: 'Time trial', meet: null, race_events: [{ event: 'Mile', heat: null, hip: '4' }] },
+      { id: 'w9', plan_id: 'p9', week_number: 1, day_of_week: 1, title: 'Not theirs', meet: 'Other', race_events: null },
+    ];
+    const assignments = [
+      { plan_id: 'p1', athlete_id: 'ava', starts_on: '2026-11-09' },
+      { plan_id: 'p1', athlete_id: 'sam', starts_on: '2026-11-16' },
+    ];
+    expect(runnerRaces(workouts, assignments).map((race) => [race.athleteId, race.key, race.meet])).toEqual([
+      ['ava', '2026-11-14', 'Time trial'],
+      ['sam', '2026-11-21', 'Time trial'],
+      ['ava', '2026-11-21', 'Vulcan Invitational'],
+      ['sam', '2026-11-28', 'Vulcan Invitational'],
+    ]);
   });
 });

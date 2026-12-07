@@ -49,7 +49,8 @@ export type PersonalBest = {
   id: string;
   athlete_id: string;
   event: string;
-  result_seconds: number;
+  /** Seconds, to the hundredth when given (0037). Postgres numeric can come back as a string. */
+  result_seconds: number | string;
   recorded_on: string | null;
   meet_name: string | null;
 };

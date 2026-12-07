@@ -2333,3 +2333,96 @@ begin
   end if;
 end $$;
 reset role;
+
+-- 0037: best times to the hundredth, and the race and coach-call alerts.
+do $$
+begin
+  insert into personal_bests (athlete_id, event, result_seconds)
+  values ('d3000000-0000-0000-0000-000000000002', '1600m', 298.32),
+         ('d3000000-0000-0000-0000-000000000002', '5K', 1188);
+  if (select result_seconds from personal_bests
+       where athlete_id = 'd3000000-0000-0000-0000-000000000002' and event = '1600m') = 298.32
+     and (select result_seconds from personal_bests
+       where athlete_id = 'd3000000-0000-0000-0000-000000000002' and event = '5K') = 1188
+  then raise notice 'PASS: a best time keeps hundredths when given, and whole seconds when not';
+  else raise notice 'FAIL: best times lost their hundredths';
+  end if;
+end $$;
+
+do $$
+declare names text;
+begin
+  -- The plan was just edited, so an ordinary workout change stays quiet; a
+  -- race added now is still news.
+  update plan_notices set sent_at = now()
+   where plan_id = 'd4000000-0000-0000-0000-000000000001';
+  select string_agg(p.full_name, ', ' order by p.full_name) into names
+    from race_recipients('d4000000-0000-0000-0000-000000000001') r
+    join profiles p on p.id = r.profile_id;
+  if names = 'Plan Parent, Plan Runner'
+  then raise notice 'PASS: a race added to a plan tells its runners and parents, even right after other edits';
+  else raise notice 'FAIL: race recipients were %', names;
+  end if;
+
+  if not exists (select 1 from workout_recipients('d4000000-0000-0000-0000-000000000001'))
+  then raise notice 'PASS: edits right after a race alert stay quiet';
+  else raise notice 'FAIL: an edit right after the race alert sent another';
+  end if;
+end $$;
+
+insert into auth.users (id) values
+  ('d6000000-0000-0000-0000-000000000001'), ('d6000000-0000-0000-0000-000000000002'),
+  ('d6000000-0000-0000-0000-000000000003');
+insert into profiles (id, full_name, role, push_token, notification_prefs) values
+  ('d6000000-0000-0000-0000-000000000001', 'Call Runner',  'private_client', 'ExponentPushToken[callrun]', '{"meetings": true}'),
+  ('d6000000-0000-0000-0000-000000000002', 'Call Parent',  'parent',         'ExponentPushToken[callpar]', '{"meetings": true}'),
+  ('d6000000-0000-0000-0000-000000000003', 'Other Family', 'parent',         'ExponentPushToken[calloth]', '{"meetings": true}');
+insert into guardian_links (athlete_id, guardian_id)
+values ('d6000000-0000-0000-0000-000000000001', 'd6000000-0000-0000-0000-000000000002');
+insert into meeting_slots (id, starts_at, mode, created_by, booked_for, booked_by, booked_at, set_by_coach) values
+  ('d6100000-0000-0000-0000-000000000001', now() + interval '1 day', 'phone',
+   'd3000000-0000-0000-0000-000000000001', 'd6000000-0000-0000-0000-000000000001',
+   'd3000000-0000-0000-0000-000000000001', now(), true),
+  ('d6100000-0000-0000-0000-000000000002', now() - interval '1 day', 'phone',
+   'd3000000-0000-0000-0000-000000000001', 'd6000000-0000-0000-0000-000000000001',
+   'd3000000-0000-0000-0000-000000000001', now(), true);
+insert into meeting_slots (id, starts_at, created_by)
+values ('d6100000-0000-0000-0000-000000000003', now() + interval '2 days', 'd3000000-0000-0000-0000-000000000001');
+
+do $$
+declare names text;
+begin
+  select string_agg(p.full_name, ', ' order by p.full_name) into names
+    from coach_call_recipients('d6100000-0000-0000-0000-000000000001') r
+    join profiles p on p.id = r.profile_id;
+  if names = 'Call Parent, Call Runner'
+  then raise notice 'PASS: a call the coach sets up tells that runner and their parent, nobody else';
+  else raise notice 'FAIL: coach call recipients were %', names;
+  end if;
+
+  if not exists (select 1 from coach_call_recipients('d6100000-0000-0000-0000-000000000002'))
+     and not exists (select 1 from coach_call_recipients('d6100000-0000-0000-0000-000000000003'))
+  then raise notice 'PASS: a past call, or an open time, sends no coach-call alert';
+  else raise notice 'FAIL: a past call or open time sent a coach-call alert';
+  end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd6000000-0000-0000-0000-000000000001', false);
+do $$
+declare refused int := 0;
+begin
+  begin
+    perform coach_call_recipients('d6100000-0000-0000-0000-000000000001');
+  exception when insufficient_privilege then refused := refused + 1;
+  end;
+  begin
+    perform race_recipients('d4000000-0000-0000-0000-000000000001');
+  exception when insufficient_privilege then refused := refused + 1;
+  end;
+  if refused = 2
+  then raise notice 'PASS: a signed-in user cannot list race or call push tokens';
+  else raise notice 'FAIL: % of 2 push-token lists were refused', refused;
+  end if;
+end $$;
+reset role;

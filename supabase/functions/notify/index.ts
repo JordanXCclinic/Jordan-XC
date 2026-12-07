@@ -1,3 +1,83 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  WHAT THE NOTIFICATIONS SAY
+//
+//  Change the words between the quote marks. Anything in {curly brackets} is
+//  filled in for you; the line above each one lists the ones it can use.
+//  Leave the quote marks, commas and {brackets} as they are.
+//
+//  A phone shows about 40 characters of a title and about 150 of the message.
+//  After a change, the function has to be deployed again before phones get the
+//  new wording (see "Changing the wording" in README.md next to this file).
+//
+//  Announcements are not here: they send their own title and the start of
+//  their text, so they say whatever the announcement says.
+// ═══════════════════════════════════════════════════════════════════════════
+const MESSAGES = {
+  // A new practice is posted. Can use: {place}
+  newPractice: {
+    title: 'New practice posted',
+    body: '{place}',
+  },
+
+  // A practice is changed (time, place, or cancelled). Can use: {place}
+  practiceChanged: {
+    title: 'Practice changed',
+    body: '{place}',
+  },
+
+  // A Learn session is published. Can use: {title}
+  newLesson: {
+    title: 'New from the coaches',
+    body: '{title}',
+  },
+
+  // You open new times for one-on-ones. Nothing to fill in.
+  newMeetingTimes: {
+    title: 'New meeting times',
+    body: 'The coach opened times for one-on-ones. Book one in the app.',
+  },
+
+  // You set up a call with a runner (goes to that runner and their parents).
+  // Can use: {when} like "Fri, Dec 11 at 7:00 PM", {how} like "phone call",
+  // {topic} (what you typed as the topic; may be blank)
+  coachSetCall: {
+    title: 'Call with Coach: {when}',
+    body: '{how}. {topic}',
+  },
+
+  // A runner is given a training plan. Nothing to fill in.
+  newPlan: {
+    title: 'New training plan',
+    body: 'The coach added a training plan. Tap to see this week\u2019s workouts.',
+  },
+
+  // A workout is added or changed. Can use: {workout}, {day} like "Tuesday",
+  // {week} like "5"
+  workoutChanged: {
+    title: 'Training updated',
+    body: '{workout}, week {week}, {day}. Tap to see your plan.',
+  },
+
+  // A race is added to a plan. Can use: {meet}, {day} like "Saturday",
+  // {week} like "5", {events} like "1600m, 800m"
+  raceAdded: {
+    title: 'Race added: {meet}',
+    body: '{day}, week {week}: {events}. Tap to see your heat and hip number.',
+  },
+
+  // A race on a plan is changed (events, heat, hip number). Can use the same
+  // as raceAdded: {meet}, {day}, {week}, {events}
+  raceChanged: {
+    title: 'Race updated: {meet}',
+    body: '{day}, week {week}: {events}. Tap to see your heat and hip number.',
+  },
+};
+
+// Times in alerts are shown in the clinic's time zone.
+const CLINIC_TIME_ZONE = 'America/Chicago';
+
+// ═══════════════════════════════════════════════════════════════════════════
+
 /**
  * Sends a push when a coach posts something.
  *
@@ -23,6 +103,53 @@ type Recipient = { profile_id: string; push_token: string };
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const HOW: Record<string, string> = { phone: 'Phone call', video: 'Video call', in_person: 'In person' };
+
+/**
+ * One of the MESSAGES above with its {fill-ins} put in. A fill-in with nothing
+ * to put there (a call with no topic) is left out along with the punctuation
+ * that would have hung off it.
+ */
+function fill(template: string, values: Record<string, string | number | null | undefined>): string {
+  const filled = template.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = values[name];
+    return value === null || value === undefined ? '' : String(value).trim();
+  });
+  return filled
+    .replace(/\s+([.,:;])/g, '$1')
+    .replace(/([.,:;])(?:\s*[.,:;])+/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s.,:;\u00b7-]+/, '')
+    .replace(/[\s,:;\u00b7-]+$/, '')
+    .trim();
+}
+
+function message(
+  which: keyof typeof MESSAGES,
+  values: Record<string, string | number | null | undefined> = {}
+): { title: string; body: string } {
+  const template = MESSAGES[which];
+  return { title: fill(template.title, values), body: fill(template.body, values) };
+}
+
+/** "Thu, Dec 11 at 7:00 PM", in the clinic's time zone. */
+function whenText(startsAt: unknown): string | null {
+  const date = new Date(String(startsAt));
+  if (Number.isNaN(date.getTime())) return null;
+  const day = new Intl.DateTimeFormat('en-US', {
+    timeZone: CLINIC_TIME_ZONE,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone: CLINIC_TIME_ZONE,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+  return `${day} at ${time}`;
+}
 
 /** Expo accepts at most 100 messages per request. */
 const BATCH_SIZE = 100;
@@ -67,8 +194,9 @@ function describe(payload: WebhookPayload): Message | null {
       const moved = payload.type === 'UPDATE';
       return {
         recipients: posted('practices'),
-        title: moved ? 'Practice changed' : 'New practice posted',
-        body: String(row.location_name ?? 'Check the schedule for details.'),
+        ...message(moved ? 'practiceChanged' : 'newPractice', {
+          place: (row.location_name as string | null) ?? 'Check the schedule for details.',
+        }),
         path: '/schedule',
       };
     }
@@ -78,20 +206,31 @@ function describe(payload: WebhookPayload): Message | null {
       if (payload.type === 'UPDATE' && payload.old_record?.published_at) return null;
       return {
         recipients: posted('learn'),
-        title: 'New from the coaches',
-        body: String(row.title ?? ''),
+        ...message('newLesson', { title: row.title as string | null }),
         path: '/learn',
       };
     }
 
     case 'meeting_slots': {
-      // New open times only. meeting_slot_recipients() sends one push for a
-      // sitting of several times, and none at all for later ones in it.
       if (payload.type !== 'INSERT') return null;
+      // A call the coach set up with one runner (0034): that runner and their
+      // parents hear when it is (0037).
+      if (row.set_by_coach) {
+        return {
+          recipients: { fn: 'coach_call_recipients', args: { p_slot: row.id } },
+          ...message('coachSetCall', {
+            when: whenText(row.starts_at),
+            how: HOW[String(row.mode)] ?? 'Call',
+            topic: row.topic as string | null,
+          }),
+          path: '/meetings',
+        };
+      }
+      // New open times. meeting_slot_recipients() sends one push for a sitting
+      // of several times, and none at all for later ones in it.
       return {
         recipients: { fn: 'meeting_slot_recipients', args: { p_slot: row.id } },
-        title: 'New meeting times',
-        body: 'The coach opened times for one-on-ones. Book one in the app.',
+        ...message('newMeetingTimes'),
         path: '/meetings',
       };
     }
@@ -102,8 +241,7 @@ function describe(payload: WebhookPayload): Message | null {
       if (payload.type !== 'INSERT') return null;
       return {
         recipients: { fn: 'assignment_recipients', args: { p_assignment: row.id } },
-        title: 'New training plan',
-        body: 'The coach added a training plan. Tap to see this week’s workouts.',
+        ...message('newPlan'),
         path: '/training',
       };
     }
@@ -112,12 +250,35 @@ function describe(payload: WebhookPayload): Message | null {
       // Added or changed in a plan. workout_recipients() tells the runners on it
       // at most once in 30 minutes, since a coach edits several in a row.
       if (payload.type === 'DELETE') return null;
-      const day = DAYS[Number(row.day_of_week) - 1];
-      const when = day ? `Week ${row.week_number}, ${day}` : `Week ${row.week_number}`;
+      const day = DAYS[Number(row.day_of_week) - 1] ?? null;
+      const week = row.week_number as number | null;
+
+      // A race (0036). A new one, or a day just made a race, is news on its own
+      // and goes out at once (race_recipients); a change to one waits out the
+      // usual quiet spell like any workout edit.
+      if (row.race) {
+        const isNew = payload.type === 'INSERT' || !payload.old_record?.race;
+        const events = Array.isArray(row.race_events)
+          ? (row.race_events as { event?: string }[]).map((e) => e.event).filter(Boolean).join(', ')
+          : '';
+        return {
+          recipients: {
+            fn: isNew ? 'race_recipients' : 'workout_recipients',
+            args: { p_plan: row.plan_id },
+          },
+          ...message(isNew ? 'raceAdded' : 'raceChanged', {
+            meet: (row.meet as string | null) ?? (row.title as string | null),
+            day,
+            week,
+            events,
+          }),
+          path: '/training',
+        };
+      }
+
       return {
         recipients: { fn: 'workout_recipients', args: { p_plan: row.plan_id } },
-        title: 'Training updated',
-        body: `${String(row.title ?? 'A workout')}, ${when}. Tap to see your plan.`,
+        ...message('workoutChanged', { workout: (row.title as string | null) ?? 'A workout', day, week }),
         path: '/training',
       };
     }

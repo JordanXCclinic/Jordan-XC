@@ -157,3 +157,50 @@ export function upcomingRaces(
         .map((meet) => ({ ...meet, runners: meet.runners.sort((a, b) => byName(a.name, b.name)) })),
     }));
 }
+
+/** A race on one runner's plan, on that runner's own date. */
+export type RunnerRace = {
+  workoutId: string;
+  athleteId: string;
+  /** "2026-12-12". */
+  key: string;
+  date: Date;
+  meet: string;
+  events: RaceEvent[];
+};
+
+/**
+ * Every race on the plans these runners are on, past and to come, soonest
+ * first: what a runner's Schedule shows beside practices. Each runner's date
+ * counts from when their own assignment starts, as on their Training tab.
+ */
+export function runnerRaces(
+  workouts: {
+    id: string;
+    plan_id: string;
+    week_number: number;
+    day_of_week: number;
+    title: string;
+    meet: string | null;
+    race_events: RaceEvent[] | null;
+  }[],
+  assignments: { plan_id: string; athlete_id: string; starts_on: string | null }[]
+): RunnerRace[] {
+  const races: RunnerRace[] = [];
+  for (const workout of workouts) {
+    for (const assignment of assignments) {
+      if (assignment.plan_id !== workout.plan_id || !assignment.starts_on) continue;
+      const date = workoutDate(assignment.starts_on, workout.week_number, workout.day_of_week);
+      if (!date) continue;
+      races.push({
+        workoutId: workout.id,
+        athleteId: assignment.athlete_id,
+        key: localDateKey(date),
+        date,
+        meet: (workout.meet ?? workout.title).trim(),
+        events: workout.race_events ?? [],
+      });
+    }
+  }
+  return races.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.meet.localeCompare(b.meet)));
+}
