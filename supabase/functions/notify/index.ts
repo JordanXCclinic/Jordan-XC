@@ -21,13 +21,13 @@ const MESSAGES = {
 
   // A practice is changed (time, place, or cancelled). Can use: {place}
   practiceChanged: {
-    title: 'Practice changed',
+    title: 'Practice schedule changed',
     body: '{place}',
   },
 
   // A Learn session is published. Can use: {title}
   newLesson: {
-    title: 'New from the coaches',
+    title: 'New lesson from the coaches',
     body: '{title}',
   },
 
@@ -48,7 +48,7 @@ const MESSAGES = {
   // A runner is given a training plan. Nothing to fill in.
   newPlan: {
     title: 'New training plan',
-    body: 'The coach added a training plan. Tap to see this week\u2019s workouts.',
+    body: 'Your training has been updated. Tap to see this week’s workouts.',
   },
 
   // A workout is added or changed. Can use: {workout}, {day} like "Tuesday",
@@ -62,7 +62,7 @@ const MESSAGES = {
   // {week} like "5", {events} like "1600m, 800m"
   raceAdded: {
     title: 'Race added: {meet}',
-    body: '{day}, week {week}: {events}. Tap to see your heat and hip number.',
+    body: '{day}, {events}. Tap to see your heat and hip number.',
   },
 
   // A race on a plan is changed (events, heat, hip number). Can use the same
