@@ -9,8 +9,17 @@ import { ChipSelect, TextField } from '../../../components/Field';
 import { DateTimeField } from '../../../components/DateTimeField';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../components/Screen';
 import { SegmentedControl } from '../../../components/SegmentedControl';
+import { SharedEditor, SharedList, type EditorItem } from '../../../components/SharedItems';
 import { useAuth } from '../../../lib/auth';
 import { firstName, formatDayHeading, formatTime } from '../../../lib/format';
+import {
+  addShared,
+  fetchShared,
+  linkTitle,
+  removeShared,
+  type MeetingAttachment,
+  type NewShared,
+} from '../../../lib/meetingFiles';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { MEETING_MODE_LABELS,
   MEETING_SLOT_COLUMNS,
@@ -41,6 +50,30 @@ const FORMS: { value: Form; label: string }[] = [
 
 type Runner = { id: string; full_name: string; role: string };
 
+/** A link or PDF in a form: saved already, or shared once the meeting is saved. */
+type Draft = EditorItem & { pending?: NewShared; saved?: MeetingAttachment };
+
+let draftCount = 0;
+function toDraft(item: NewShared): Draft {
+  draftCount += 1;
+  return {
+    key: `new-${draftCount}`,
+    title: item.title,
+    kind: item.kind,
+    detail: `${item.kind === 'pdf' ? 'PDF' : linkTitle(item.url)} · shared when you save`,
+    pending: item,
+  };
+}
+function fromSaved(item: MeetingAttachment): Draft {
+  return {
+    key: item.id,
+    title: item.title,
+    kind: item.storage_path ? 'pdf' : 'link',
+    detail: item.storage_path ? 'PDF' : linkTitle(item.url ?? ''),
+    saved: item,
+  };
+}
+
 function defaultStart(hour = 16): Date {
   const start = new Date();
   start.setDate(start.getDate() + 1);
@@ -68,6 +101,13 @@ export default function CoachMeetings() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Form>('call');
   const [showDone, setShowDone] = useState(false);
+  /** Links and PDFs shared with each meeting on the list (0038). */
+  const [shared, setShared] = useState<Record<string, MeetingAttachment[]>>({});
+  /** The meeting whose links and PDFs are open for changing, on the list. */
+  const [sharingId, setSharingId] = useState<string | null>(null);
+  const [callItems, setCallItems] = useState<Draft[]>([]);
+  const [callRemoved, setCallRemoved] = useState<MeetingAttachment[]>([]);
+  const [openItems, setOpenItems] = useState<Draft[]>([]);
   const [checkError, setCheckError] = useState<string | null>(null);
 
   // A call already arranged with a family, usually by text.
@@ -118,6 +158,7 @@ export default function CoachMeetings() {
     const rows = (data as MeetingSlot[] | null) ?? [];
     const everyone = (people as Runner[] | null) ?? [];
     setSlots(rows);
+    setShared(await fetchShared(rows.map((slot) => slot.id)));
     setRunners(everyone);
 
     // Runners are already loaded, so who booked what needs no query of its own.
@@ -156,6 +197,43 @@ export default function CoachMeetings() {
     setCallWhere('');
     setCallNote('');
     setCallError(null);
+    setCallItems([]);
+    setCallRemoved([]);
+  }
+
+  /** Saves a form's links and PDFs onto a meeting once the meeting itself is saved. */
+  async function commitShared(slotId: string, items: Draft[], removed: MeetingAttachment[]): Promise<string | null> {
+    if (!profile) return null;
+    const problems: string[] = [];
+    for (const item of removed) {
+      const problem = await removeShared(item);
+      if (problem) problems.push(`${item.title}: ${problem}`);
+    }
+    for (const item of items) {
+      if (!item.pending) continue;
+      const problem = await addShared(slotId, item.pending, profile.id);
+      if (problem) problems.push(`${item.title}: ${problem}`);
+    }
+    return problems.length > 0 ? `The meeting saved, but not everything was shared. ${problems.join(' ')}` : null;
+  }
+
+  /** Shares or unshares straight away, from a meeting already on the list. */
+  async function refreshShared(slotId: string) {
+    const one = await fetchShared([slotId]);
+    setShared((all) => ({ ...all, [slotId]: one[slotId] ?? [] }));
+  }
+  async function shareNow(slotId: string, item: NewShared): Promise<string | null> {
+    if (!profile) return null;
+    const problem = await addShared(slotId, item, profile.id);
+    if (!problem) await refreshShared(slotId);
+    return problem;
+  }
+  async function unshareNow(slotId: string, key: string): Promise<string | null> {
+    const item = shared[slotId]?.find((entry) => entry.id === key);
+    if (!item) return null;
+    const problem = await removeShared(item);
+    if (!problem) await refreshShared(slotId);
+    return problem;
   }
 
   function startEditing(slot: MeetingSlot) {
@@ -169,6 +247,8 @@ export default function CoachMeetings() {
     setCallMode(slot.mode);
     setCallWhere(slot.location ?? '');
     setCallNote(slot.notes ?? '');
+    setCallItems((shared[slot.id] ?? []).map(fromSaved));
+    setCallRemoved([]);
     setCallError(null);
     setCallDone(null);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -197,21 +277,33 @@ export default function CoachMeetings() {
       notes: callNote.trim() || null,
       booked_for: runnerId,
     };
-    const { error: saveError } = editing
-      ? await supabase.from('meeting_slots').update(fields).eq('id', editing.id)
-      : await supabase.from('meeting_slots').insert({
+    let slotId: string | null = editing?.id ?? null;
+    let saveError: { message: string } | null = null;
+    if (editing) {
+      ({ error: saveError } = await supabase.from('meeting_slots').update(fields).eq('id', editing.id));
+    } else {
+      const { data: created, error: insertError } = await supabase
+        .from('meeting_slots')
+        .insert({
           ...fields,
           created_by: profile.id,
           booked_by: profile.id,
           booked_at: new Date().toISOString(),
           set_by_coach: true,
-        });
+        })
+        .select('id')
+        .single();
+      saveError = insertError;
+      slotId = (created as { id: string } | null)?.id ?? null;
+    }
 
-    setCallSaving(false);
     if (saveError) {
+      setCallSaving(false);
       setCallError(saveError.message);
       return;
     }
+    const sharedProblem = slotId ? await commitShared(slotId, callItems, callRemoved) : null;
+    setCallSaving(false);
 
     const who = firstName(names[runnerId] ?? runners.find((r) => r.id === runnerId)?.full_name) || 'their';
     setCallDone(
@@ -220,6 +312,7 @@ export default function CoachMeetings() {
         : `Added. It’s on ${who}’s Home screen now.`
     );
     resetCall();
+    setCallError(sharedProblem);
     await load();
   }
 
@@ -229,22 +322,31 @@ export default function CoachMeetings() {
     setSaving(true);
     setError(null);
 
-    const { error: insertError } = await supabase.from('meeting_slots').insert({
-      starts_at: startsAt.toISOString(),
-      duration_minutes: Number(duration),
-      mode,
-      location: location.trim() || null,
-      notes: notes.trim() || null,
-      created_by: profile.id,
-    });
+    const { data: created, error: insertError } = await supabase
+      .from('meeting_slots')
+      .insert({
+        starts_at: startsAt.toISOString(),
+        duration_minutes: Number(duration),
+        mode,
+        location: location.trim() || null,
+        notes: notes.trim() || null,
+        created_by: profile.id,
+      })
+      .select('id')
+      .single();
 
-    setSaving(false);
     if (insertError) {
+      setSaving(false);
       setError(insertError.message);
       return;
     }
+    const slotId = (created as { id: string } | null)?.id;
+    const sharedProblem = slotId ? await commitShared(slotId, openItems, []) : null;
+    setSaving(false);
+    setError(sharedProblem);
 
     setNotes('');
+    setOpenItems([]);
     // Nudge the next slot an hour on, since times are usually added in a run.
     setStartsAt(new Date(startsAt.getTime() + 60 * 60 * 1000));
     await load();
@@ -294,6 +396,38 @@ export default function CoachMeetings() {
     .filter((slot) => slot.done_at)
     .sort((a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
   const clients = runners.filter((runner) => runner.role === 'private_client').length;
+
+  /** A meeting's links and PDFs on the list: to open, or to change in place. */
+  function renderShared(slot: MeetingSlot) {
+    const items = shared[slot.id] ?? [];
+    if (sharingId !== slot.id) return <SharedList items={items} />;
+    return (
+      <View style={styles.sharing}>
+        <SharedEditor
+          items={items.map(fromSaved)}
+          onAdd={(item) => shareNow(slot.id, item)}
+          onRemove={(key) => unshareNow(slot.id, key)}
+        />
+      </View>
+    );
+  }
+
+  function shareToggle(slot: MeetingSlot) {
+    const editingShared = sharingId === slot.id;
+    const count = shared[slot.id]?.length ?? 0;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setSharingId(editingShared ? null : slot.id)}
+        style={({ pressed }) => [styles.rowAction, pressed && styles.pressed]}
+      >
+        <Ionicons name={editingShared ? 'checkmark' : 'attach'} size={16} color={c.primary} />
+        <Text style={styles.editText}>
+          {editingShared ? 'Done' : count > 0 ? 'Links & PDFs' : 'Share a link or PDF'}
+        </Text>
+      </Pressable>
+    );
+  }
 
   return (
     <Screen
@@ -363,6 +497,19 @@ export default function CoachMeetings() {
               hint="Optional. They see this under the time."
               multiline
             />
+            <SharedEditor
+              items={callItems}
+              onAdd={async (item) => {
+                setCallItems((all) => [...all, toDraft(item)]);
+                return null;
+              }}
+              onRemove={async (key) => {
+                const item = callItems.find((entry) => entry.key === key);
+                if (item?.saved) setCallRemoved((all) => [...all, item.saved!]);
+                setCallItems((all) => all.filter((entry) => entry.key !== key));
+                return null;
+              }}
+            />
           </View>
 
           {callError ? <Text style={styles.error}>{callError}</Text> : null}
@@ -399,6 +546,17 @@ export default function CoachMeetings() {
               onChangeText={setNotes}
               placeholder="Good for goal setting before the season."
               multiline
+            />
+            <SharedEditor
+              items={openItems}
+              onAdd={async (item) => {
+                setOpenItems((all) => [...all, toDraft(item)]);
+                return null;
+              }}
+              onRemove={async (key) => {
+                setOpenItems((all) => all.filter((entry) => entry.key !== key));
+                return null;
+              }}
             />
           </View>
 
@@ -449,8 +607,10 @@ export default function CoachMeetings() {
                 </Text>
                 {slot.set_by_coach && slot.notes ? <Text style={styles.note}>{slot.notes}</Text> : null}
                 {slot.topic ? <Text style={styles.topic}>&ldquo;{slot.topic}&rdquo;</Text> : null}
+                {renderShared(slot)}
 
                 <View style={styles.rowActions}>
+                  {shareToggle(slot)}
                   {slot.set_by_coach ? (
                     <Pressable
                       accessibilityRole="button"
@@ -504,6 +664,8 @@ export default function CoachMeetings() {
                   {slot.location ? ` · ${slot.location}` : ''} · {slot.duration_minutes} min
                 </Text>
                 {gone(slot) ? <Text style={styles.pastNote}>This time went by with nobody booked.</Text> : null}
+                {renderShared(slot)}
+                <View style={styles.rowActions}>{shareToggle(slot)}</View>
               </Card>
             ))
           )}
@@ -605,13 +767,16 @@ const makeStyles = (c: Palette) =>
   topic: { ...type.body, color: c.textMuted, fontStyle: 'italic', marginTop: spacing.sm },
   rowActions: {
     flexDirection: 'row',
-    gap: spacing.xl,
+    flexWrap: 'wrap',
+    columnGap: spacing.xl,
+    rowGap: spacing.md,
     marginTop: spacing.md,
     paddingTop: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: c.border,
   },
   rowAction: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sharing: { marginTop: spacing.md },
   editText: { ...type.label, color: c.primary },
   rowActionText: { ...type.label, color: c.danger },
   pressed: { opacity: 0.7 },

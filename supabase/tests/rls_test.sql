@@ -2426,3 +2426,118 @@ begin
   end if;
 end $$;
 reset role;
+
+-- 0038: links and PDFs shared with a meeting.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  insert into storage.objects (bucket_id, name)
+  values ('meeting-files', 'd5000000-0000-0000-0000-000000000001/race-plan.pdf');
+  insert into meeting_attachments (slot_id, title, url, created_by) values
+    ('d5000000-0000-0000-0000-000000000001', 'Meet info', 'https://example.com/meet',
+     'd3000000-0000-0000-0000-000000000001');
+  insert into meeting_attachments (slot_id, title, storage_path, created_by) values
+    ('d5000000-0000-0000-0000-000000000001', 'Race plan',
+     'd5000000-0000-0000-0000-000000000001/race-plan.pdf', 'd3000000-0000-0000-0000-000000000001');
+  insert into meeting_attachments (slot_id, title, url, created_by) values
+    ('d6100000-0000-0000-0000-000000000003', 'What to bring', 'https://example.com/bring',
+     'd3000000-0000-0000-0000-000000000001');
+  raise notice 'PASS: a coach shares links and a PDF with meetings';
+exception when others then
+  raise notice 'FAIL: a coach could not share with a meeting (%)', sqlerrm;
+end $$;
+
+do $$
+declare refused int := 0;
+begin
+  begin
+    insert into meeting_attachments (slot_id, title)
+    values ('d5000000-0000-0000-0000-000000000001', 'Nothing');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into meeting_attachments (slot_id, title, url, storage_path)
+    values ('d5000000-0000-0000-0000-000000000001', 'Both', 'https://example.com', 'x.pdf');
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into meeting_attachments (slot_id, title, url)
+    values ('d5000000-0000-0000-0000-000000000001', 'Script', 'javascript:alert(1)');
+  exception when check_violation then refused := refused + 1;
+  end;
+  if refused = 3
+  then raise notice 'PASS: a shared item is one web link or one file, never neither, both, or a script';
+  else raise notice 'FAIL: % of 3 bad shared items were refused', refused;
+  end if;
+end $$;
+
+-- The runner and their parent see the call's link and PDF; so can they open the file.
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000002', false);
+do $$
+declare n int; f int;
+begin
+  select count(*) into n from meeting_attachments where slot_id = 'd5000000-0000-0000-0000-000000000001';
+  select count(*) into f from storage.objects
+   where bucket_id = 'meeting-files' and name = 'd5000000-0000-0000-0000-000000000001/race-plan.pdf';
+  if n = 2 and f = 1
+  then raise notice 'PASS: the runner sees what the coach shared with their call, PDF included';
+  else raise notice 'FAIL: the runner saw % items and % files', n, f;
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000003', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from meeting_attachments where slot_id = 'd5000000-0000-0000-0000-000000000001';
+  if n = 2
+  then raise notice 'PASS: the runner''s parent sees what was shared with the call';
+  else raise notice 'FAIL: the parent saw % shared items', n;
+  end if;
+end $$;
+
+-- Another family sees nothing of that call, but does see an open time's link.
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000005', false);
+do $$
+declare n int; f int; o int;
+begin
+  select count(*) into n from meeting_attachments where slot_id = 'd5000000-0000-0000-0000-000000000001';
+  select count(*) into f from storage.objects where bucket_id = 'meeting-files';
+  select count(*) into o from meeting_attachments where slot_id = 'd6100000-0000-0000-0000-000000000003';
+  if n = 0 and f = 0 and o = 1
+  then raise notice 'PASS: another family sees nothing shared with someone else''s call, and sees an open time''s link';
+  else raise notice 'FAIL: another family saw % items and % files of the call, % of the open time', n, f, o;
+  end if;
+end $$;
+
+-- A family cannot share anything themselves.
+select set_config('request.jwt.claim.sub', 'd3000000-0000-0000-0000-000000000002', false);
+do $$
+declare refused int := 0;
+begin
+  begin
+    insert into meeting_attachments (slot_id, title, url)
+    values ('d5000000-0000-0000-0000-000000000001', 'Mine', 'https://example.com/mine');
+  exception when insufficient_privilege then refused := refused + 1;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('meeting-files', 'd5000000-0000-0000-0000-000000000001/mine.pdf');
+  exception when insufficient_privilege then refused := refused + 1;
+  end;
+  if refused = 2
+  then raise notice 'PASS: a family cannot add links or upload files to a meeting';
+  else raise notice 'FAIL: % of 2 family uploads were refused', refused;
+  end if;
+end $$;
+reset role;
+
+do $$
+begin
+  delete from meeting_slots where id = 'd6100000-0000-0000-0000-000000000003';
+  if not exists (select 1 from meeting_attachments where slot_id = 'd6100000-0000-0000-0000-000000000003')
+  then raise notice 'PASS: deleting a meeting takes what was shared with it too';
+  else raise notice 'FAIL: shared items outlived their meeting';
+  end if;
+end $$;

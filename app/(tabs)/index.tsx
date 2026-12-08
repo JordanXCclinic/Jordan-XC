@@ -21,6 +21,8 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { planPositionToday } from '../../lib/training';
 import { heatAndHip } from '../../lib/race';
 import { meetingUnderway, nextMeeting } from '../../lib/meetings';
+import { fetchShared, type MeetingAttachment } from '../../lib/meetingFiles';
+import { SharedList } from '../../components/SharedItems';
 import { openDirections } from '../../lib/maps';
 import { ANNOUNCEMENT_COLUMNS,
   MEETING_SLOT_COLUMNS,
@@ -49,6 +51,8 @@ export default function Home() {
   const [workout, setWorkout] = useState<Workout | null>(null);
   const [paceGroup, setPaceGroup] = useState<number | null>(null);
   const [call, setCall] = useState<MeetingSlot | null>(null);
+  /** Links and PDFs the coach shared with that call. */
+  const [callShared, setCallShared] = useState<MeetingAttachment[]>([]);
   const scrollRef = useRef<ScrollView>(null);
 
   const load = useCallback(async () => {
@@ -105,7 +109,9 @@ export default function Home() {
         .limit(5),
     ]);
 
-    setCall(nextMeeting((meetings as MeetingSlot[] | null) ?? []));
+    const next = nextMeeting((meetings as MeetingSlot[] | null) ?? []);
+    setCall(next);
+    setCallShared(next ? ((await fetchShared([next.id]))[next.id] ?? []) : []);
 
     const assigned = assignment as
       | { plan_id: string; starts_on: string; pace_group: number | null }
@@ -168,7 +174,7 @@ export default function Home() {
         />
       ) : null}
 
-      {call ? <CallCard slot={call} /> : null}
+      {call ? <CallCard slot={call} shared={callShared} /> : null}
 
       <NextPractice practice={practice} />
 
@@ -334,7 +340,7 @@ function NextPractice({ practice }: { practice: Practice | null }) {
   );
 }
 
-function CallCard({ slot }: { slot: MeetingSlot }) {
+function CallCard({ slot, shared }: { slot: MeetingSlot; shared: MeetingAttachment[] }) {
 
   const c = useTheme();
 
@@ -362,6 +368,7 @@ function CallCard({ slot }: { slot: MeetingSlot }) {
       {slot.location ? <Text style={styles.callWhere}>{slot.location}</Text> : null}
       {slot.notes ? <Text style={styles.workoutBody}>{slot.notes}</Text> : null}
       {slot.topic ? <Text style={styles.callTopic}>&ldquo;{slot.topic}&rdquo;</Text> : null}
+      <SharedList items={shared} />
     </Card>
   );
 }

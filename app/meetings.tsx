@@ -7,6 +7,8 @@ import { Card } from '../components/Card';
 import { TextField } from '../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { SharedList } from '../components/SharedItems';
+import { fetchShared, type MeetingAttachment } from '../lib/meetingFiles';
 import { useAthlete } from '../lib/athlete';
 import { useAuth } from '../lib/auth';
 import { firstName, formatDayHeading, formatRelative, formatTime } from '../lib/format';
@@ -31,6 +33,8 @@ export default function Meetings() {
   const { athletes, activeAthleteId, setActiveAthleteId, activeAthlete } = useAthlete();
 
   const [slots, setSlots] = useState<MeetingSlot[]>([]);
+  /** Links and PDFs the coach shared with each meeting (0038). */
+  const [shared, setShared] = useState<Record<string, MeetingAttachment[]>>({});
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState<MeetingSlot | null>(null);
   const [topic, setTopic] = useState('');
@@ -52,7 +56,9 @@ export default function Meetings() {
       .gte('starts_at', new Date().toISOString())
       .order('starts_at', { ascending: true })
       .limit(80);
-    setSlots((data as MeetingSlot[] | null) ?? []);
+    const rows = (data as MeetingSlot[] | null) ?? [];
+    setSlots(rows);
+    setShared(await fetchShared(rows.map((slot) => slot.id)));
     setLoading(false);
   }, []);
 
@@ -136,6 +142,7 @@ export default function Meetings() {
                   </Text>
                   {slot.set_by_coach && slot.notes ? <Text style={styles.notes}>{slot.notes}</Text> : null}
                   {slot.topic ? <Text style={styles.topic}>&ldquo;{slot.topic}&rdquo;</Text> : null}
+                  <SharedList items={shared[slot.id] ?? []} />
                   {slot.set_by_coach ? (
                     // The coach arranged this one directly, so it changes the
                     // same way; cancelling here would offer the time to others.
@@ -187,6 +194,7 @@ export default function Meetings() {
                   {slot.location ? ` · ${slot.location}` : ''} · {slot.duration_minutes} min
                 </Text>
                 {slot.notes ? <Text style={styles.notes}>{slot.notes}</Text> : null}
+                <SharedList items={shared[slot.id] ?? []} />
               </Card>
             ))
           )}
