@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './Button';
 import { DurationField } from './DurationField';
-import { ChipSelect, TextField } from './Field';
+import { ChipSelect, SwitchRow, TextField } from './Field';
 import {
   PLAN_DAYS,
   formatDuration,
@@ -14,7 +14,7 @@ import {
   parseDuration,
   parseLocalDateTime,
 } from '../lib/format';
-import { weekDays } from '../lib/mileage';
+import { round2, weekDays } from '../lib/mileage';
 import { formatRaceTime, heatAndHip, parseRaceTime, type RaceEvent } from '../lib/race';
 import { mondayOf, planDayToday } from '../lib/training';
 import { supabase } from '../lib/supabase';
@@ -45,7 +45,19 @@ export type WorkoutLogEntry = {
   race_seconds: (number | string | null)[] | null;
   /** The race's events, when the workout is a race. */
   workout_race_events: RaceEvent[] | null;
+  /** Warm-up and cool-down, apart from the workout's own distance and time (0039). */
+  warmup_miles: number | string | null;
+  warmup_seconds: number | null;
+  cooldown_miles: number | string | null;
+  cooldown_seconds: number | null;
 };
+
+/** A miles box as typed: null when blank, NaN when it is not a number. */
+function typedMiles(text: string): number | null {
+  return text.trim() ? Number(text.trim()) : null;
+}
+const milesText = (value: number | string | null | undefined) =>
+  value !== null && value !== undefined && Number(value) > 0 ? milesNumber(Number(value)) : '';
 
 function dayLabel(day: Date, today: Date): string {
   if (isSameDay(day, today)) return 'Today';
@@ -152,17 +164,51 @@ export function WorkoutLogForm({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Warm-up and cool-down, each with its own miles, time and pace (0039).
+  // Opens already on when the run being changed has them.
+  const [warmCool, setWarmCool] = useState(
+    Boolean(
+      entry &&
+        (entry.warmup_miles != null ||
+          entry.warmup_seconds != null ||
+          entry.cooldown_miles != null ||
+          entry.cooldown_seconds != null)
+    )
+  );
+  const [warmupMiles, setWarmupMiles] = useState(milesText(entry?.warmup_miles));
+  const [warmupTime, setWarmupTime] = useState<number | null>(entry?.warmup_seconds ?? null);
+  const [cooldownMiles, setCooldownMiles] = useState(milesText(entry?.cooldown_miles));
+  const [cooldownTime, setCooldownTime] = useState<number | null>(entry?.cooldown_seconds ?? null);
+
   // Filled in as they go: distance over time, worked out for them.
-  const pace = formatPace(distance.trim() ? Number(distance.trim()) : null, duration);
+  const pace = formatPace(typedMiles(distance), duration);
+  const warmupPace = formatPace(typedMiles(warmupMiles), warmupTime);
+  const cooldownPace = formatPace(typedMiles(cooldownMiles), cooldownTime);
+  // The day's miles, all three together: what the week counts.
+  const dayMiles = round2(
+    [distance, warmCool ? warmupMiles : '', warmCool ? cooldownMiles : '']
+      .map((text) => typedMiles(text) ?? 0)
+      .reduce((sum, miles) => sum + (Number.isFinite(miles) && miles > 0 ? miles : 0), 0)
+  );
 
   async function save() {
-    const miles = distance.trim() ? Number(distance.trim()) : null;
-    if (!workoutId && miles === null) {
+    const miles = typedMiles(distance);
+    const warmup = warmCool && !isRace ? typedMiles(warmupMiles) : null;
+    const cooldown = warmCool && !isRace ? typedMiles(cooldownMiles) : null;
+    if (!workoutId && miles === null && warmup === null && cooldown === null) {
       setError('How far did you run? Distance is what this adds to your week.');
       return;
     }
     if (miles !== null && (Number.isNaN(miles) || miles <= 0)) {
       setError('Distance should be a number of miles, like 5 or 6.2.');
+      return;
+    }
+    if (warmup !== null && (Number.isNaN(warmup) || warmup <= 0)) {
+      setError('Warm-up miles should be a number, like 2 or 1.5.');
+      return;
+    }
+    if (cooldown !== null && (Number.isNaN(cooldown) || cooldown <= 0)) {
+      setError('Cool-down miles should be a number, like 2 or 1.5.');
       return;
     }
 
@@ -217,6 +263,11 @@ export function WorkoutLogForm({
       notes: notes.trim() || null,
       split_seconds: splitSeconds.length > 0 ? splitSeconds : null,
       race_seconds: isRace ? raceSeconds : null,
+      // Off, or a race, clears them: the switch is the record of whether they count.
+      warmup_miles: warmup,
+      warmup_seconds: warmCool && !isRace ? warmupTime : null,
+      cooldown_miles: cooldown,
+      cooldown_seconds: warmCool && !isRace ? cooldownTime : null,
     };
     const { error: saveError } = entry
       ? await supabase.from('workout_logs').update(values).eq('id', entry.id)
@@ -291,7 +342,7 @@ export function WorkoutLogForm({
       ) : null}
 
       <TextField
-        label={isRace ? 'Miles today' : 'Distance (miles)'}
+        label={isRace ? 'Miles today' : warmCool ? 'Workout distance (miles)' : 'Distance (miles)'}
         required={!workoutId}
         value={distance}
         onChangeText={setDistance}
@@ -299,13 +350,15 @@ export function WorkoutLogForm({
         hint={isRace ? 'Optional. Warm-up, races and cool-down together, for your weekly miles.' : undefined}
         keyboardType="decimal-pad"
       />
-      {!isRace ? <DurationField label="Time" value={duration} onChange={setDuration} /> : null}
+      {!isRace ? (
+        <DurationField label={warmCool ? 'Workout time' : 'Time'} value={duration} onChange={setDuration} />
+      ) : null}
 
       {pace && !isRace ? (
         <View style={styles.pace} accessibilityLiveRegion="polite">
           <Ionicons name="speedometer-outline" size={18} color={c.primary} />
           <Text style={styles.paceText}>
-            Pace <Text style={styles.paceValue}>{pace}</Text>
+            {warmCool ? 'Workout pace' : 'Pace'} <Text style={styles.paceValue}>{pace}</Text>
           </Text>
         </View>
       ) : null}
@@ -359,6 +412,51 @@ export function WorkoutLogForm({
         </View>
         <Text style={styles.hint}>1 is easy, 10 is all out.</Text>
       </View>
+
+      {!isRace ? (
+        <SwitchRow
+          label="For workouts, input your warmup and cooldown mileage."
+          value={warmCool}
+          onValueChange={setWarmCool}
+        />
+      ) : null}
+
+      {warmCool && !isRace ? (
+        <>
+          {(
+            [
+              ['Warm-up', warmupMiles, setWarmupMiles, warmupTime, setWarmupTime, warmupPace],
+              ['Cool-down', cooldownMiles, setCooldownMiles, cooldownTime, setCooldownTime, cooldownPace],
+            ] as const
+          ).map(([label, partMiles, setPartMiles, partTime, setPartTime, partPace]) => (
+            <View key={label} style={styles.part}>
+              <Text style={styles.partTitle}>{label}</Text>
+              <TextField
+                label={`${label} miles`}
+                value={partMiles}
+                onChangeText={setPartMiles}
+                placeholder="2"
+                keyboardType="decimal-pad"
+              />
+              <DurationField label={`${label} time`} value={partTime} onChange={setPartTime} />
+              {partPace ? (
+                <View style={styles.pace} accessibilityLiveRegion="polite">
+                  <Ionicons name="speedometer-outline" size={18} color={c.primary} />
+                  <Text style={styles.paceText}>
+                    {label} pace <Text style={styles.paceValue}>{partPace}</Text>
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ))}
+          {dayMiles > 0 ? (
+            <Text style={styles.dayTotal}>
+              Total today: <Text style={styles.dayTotalValue}>{milesNumber(dayMiles)} mi</Text>, warm-up and
+              cool-down included.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
 
       <TextField
         label="Notes for your coach"
@@ -474,6 +572,16 @@ const makeStyles = (c: Palette) =>
     paceText: { ...type.body, color: c.text },
     paceValue: { ...type.bodyStrong, color: c.primary },
     splitsBlock: { gap: spacing.sm },
+    part: {
+      gap: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    partTitle: { ...type.bodyStrong, color: c.text },
+    dayTotal: { ...type.body, color: c.textMuted },
+    dayTotalValue: { ...type.bodyStrong, color: c.text },
     splits: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
     split: { width: '30%', minWidth: 90 },
   });

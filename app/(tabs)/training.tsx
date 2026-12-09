@@ -21,7 +21,8 @@ import { firstName,
 import { heatAndHip, raceResults } from '../../lib/race';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { currentWeekNumber, planPositionToday, workoutDate } from '../../lib/training';
-import { TRAINING_PLAN_COLUMNS,
+import { WARM_COOL_COLUMNS,
+  TRAINING_PLAN_COLUMNS,
   WORKOUT_COLUMNS,
   isAthlete,
   isParent,
@@ -42,6 +43,10 @@ type RaceLog = {
   notes: string | null;
   split_seconds: number[] | null;
   race_seconds: (number | string | null)[] | null;
+  warmup_miles: number | string | null;
+  warmup_seconds: number | null;
+  cooldown_miles: number | string | null;
+  cooldown_seconds: number | null;
 };
 
 /** A race's logged results, in the shape the log form changes. */
@@ -121,7 +126,8 @@ export default function Training() {
       supabase
         .from('workout_logs')
         .select(
-          'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, race_seconds'
+          'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, race_seconds, '
+            + WARM_COOL_COLUMNS
         )
         .eq('athlete_id', activeAthleteId)
         .order('created_at', { ascending: false }),

@@ -21,6 +21,7 @@ import {
   milesNumber,
 } from '../../../lib/format';
 import { raceResults, type RaceEvent } from '../../../lib/race';
+import { round2, runMiles, warmCoolLines } from '../../../lib/mileage';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { WORKOUT_LOG_COLUMNS, isCoach, type WorkoutLog } from '../../../lib/types';
 import { radius, spacing, type, type Palette } from '../../../lib/theme';
@@ -208,6 +209,7 @@ export default function Activities() {
             const time = formatDuration(run.duration_seconds);
             const miles = run.distance_miles !== null ? milesNumber(Number(run.distance_miles)) : null;
             const splits = formatSplits(run.split_seconds, workout?.split_labels ?? null);
+            const warmCool = warmCoolLines(run);
             const race = workout?.race ?? false;
             const results = race ? raceResults(workout?.race_events, run.race_seconds) : [];
             const enteredBy =
@@ -259,7 +261,7 @@ export default function Activities() {
 
                 {results.length > 0 && !miles && !time ? null : miles || time || pace ? (
                   <View style={styles.stats}>
-                    {miles ? <RunStat label="Distance" value={miles} unit="mi" /> : null}
+                    {miles ? <RunStat label={warmCool.length > 0 ? 'Workout' : 'Distance'} value={miles} unit="mi" /> : null}
                     {time ? <RunStat label="Time" value={time} /> : null}
                     {pace ? <RunStat label="Pace" value={pace.replace(' /mi', '')} unit="/mi" /> : null}
                   </View>
@@ -268,6 +270,16 @@ export default function Activities() {
                 )}
 
                 {splits ? <Text style={styles.splits}>Splits: {splits}</Text> : null}
+                {warmCool.length > 0 ? (
+                  <View style={styles.warmCool}>
+                    {warmCool.map((line) => (
+                      <Text key={line} style={styles.splits}>
+                        {line}
+                      </Text>
+                    ))}
+                    <Text style={styles.dayTotal}>{milesNumber(round2(runMiles(run)))} mi in all</Text>
+                  </View>
+                ) : null}
                 {run.notes ? (
                   <View style={styles.note}>
                     <Text style={styles.noteText}>{run.notes}</Text>
@@ -360,6 +372,8 @@ const makeStyles = (c: Palette) =>
     statUnit: { ...type.caption, color: c.textMuted },
     marked: { ...type.body, color: c.textMuted, marginTop: spacing.xs },
     splits: { ...type.caption, color: c.textMuted, marginTop: spacing.sm },
+    warmCool: { marginTop: spacing.xs },
+    dayTotal: { ...type.caption, color: c.text, fontWeight: '700', marginTop: spacing.xs },
     note: {
       marginTop: spacing.md,
       backgroundColor: c.surface,

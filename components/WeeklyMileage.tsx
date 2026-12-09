@@ -15,7 +15,8 @@ import {
   milesNumber,
   parseLocalDateTime,
 } from '../lib/format';
-import { milesByDay, plannedMiles, round2, weekDays } from '../lib/mileage';
+import { milesByDay, plannedMiles, round2, weekDays, type RunParts } from '../lib/mileage';
+import { WARM_COOL_COLUMNS } from '../lib/types';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { mondayOf, planWeekOf } from '../lib/training';
 import { radius, spacing, type, type Palette } from '../lib/theme';
@@ -91,7 +92,7 @@ export function WeeklyMileage({
     const [{ data: logRows }, { data: workoutRows }] = await Promise.all([
       supabase
         .from('workout_logs')
-        .select('logged_on, distance_miles')
+        .select(`logged_on, distance_miles, ${WARM_COOL_COLUMNS}`)
         .eq('athlete_id', athleteId)
         .gte('logged_on', mondayKey)
         .lte('logged_on', sundayKey),
@@ -106,7 +107,7 @@ export function WeeklyMileage({
 
     setMiles(
       milesByDay(
-        (logRows as { logged_on: string; distance_miles: number | null }[] | null) ?? [],
+        (logRows as ({ logged_on: string } & RunParts)[] | null) ?? [],
         weekMonday
       )
     );

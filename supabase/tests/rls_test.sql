@@ -2541,3 +2541,40 @@ begin
   else raise notice 'FAIL: shared items outlived their meeting';
   end if;
 end $$;
+
+-- 0039: warm-up and cool-down on a logged run, by the runner or their parent.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'b6000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  insert into workout_logs (athlete_id, logged_on, distance_miles, duration_seconds,
+                            warmup_miles, warmup_seconds, cooldown_miles, cooldown_seconds)
+  values ('b6000000-0000-0000-0000-000000000002', '2026-12-08', 3, 1110, 2, 1020, 1.5, 780);
+  if (select warmup_miles + cooldown_miles + distance_miles from workout_logs
+       where athlete_id = 'b6000000-0000-0000-0000-000000000002' and logged_on = '2026-12-08') = 6.5
+  then raise notice 'PASS: a parent logs a workout with its warm-up and cool-down';
+  else raise notice 'FAIL: the warm-up and cool-down were not kept';
+  end if;
+exception when others then
+  raise notice 'FAIL: a warm-up and cool-down could not be logged (%)', sqlerrm;
+end $$;
+
+do $$
+declare refused int := 0;
+begin
+  begin
+    insert into workout_logs (athlete_id, logged_on, warmup_miles)
+    values ('b6000000-0000-0000-0000-000000000002', '2026-12-08', 0);
+  exception when check_violation then refused := refused + 1;
+  end;
+  begin
+    insert into workout_logs (athlete_id, logged_on, cooldown_seconds)
+    values ('b6000000-0000-0000-0000-000000000002', '2026-12-08', -60);
+  exception when check_violation then refused := refused + 1;
+  end;
+  if refused = 2
+  then raise notice 'PASS: warm-up and cool-down miles and times must be real';
+  else raise notice 'FAIL: % of 2 bad warm-up or cool-down entries were refused', refused;
+  end if;
+end $$;
+reset role;

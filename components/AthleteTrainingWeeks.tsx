@@ -20,6 +20,7 @@ import {
 import { summarizeWeek, type InsightDay } from '../lib/insights';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { heatAndHip, raceResults, type RaceEvent } from '../lib/race';
+import { round2, runMiles, warmCoolLines } from '../lib/mileage';
 import { mondayOf, planWeekOf, workoutDate } from '../lib/training';
 import { WORKOUT_COLUMNS, WORKOUT_LOG_COLUMNS, type Workout, type WorkoutLog } from '../lib/types';
 import { radius, spacing, type, type Palette } from '../lib/theme';
@@ -423,6 +424,7 @@ function DayCard({
           .join(' · ');
         const splits = formatSplits(run.split_seconds, workoutOf(run)?.split_labels ?? null);
         const results = raceResults(workoutOf(run)?.race_events, run.race_seconds);
+        const warmCool = warmCoolLines(run);
         const extra = day.workout && run.workout_id !== day.workout.id && day.runs.length > 1;
         return (
           <View key={run.id} style={styles.run}>
@@ -434,8 +436,15 @@ function DayCard({
                 {result.event} <Text style={styles.resultTime}>{result.time}</Text>
               </Text>
             ))}
-            {facts || results.length === 0 ? <Text style={styles.runFacts}>{facts || 'Marked done'}</Text> : null}
+            {facts || results.length === 0 ? (
+              <Text style={styles.runFacts}>{facts ? `${warmCool.length > 0 ? 'Workout ' : ''}${facts}` : 'Marked done'}</Text>
+            ) : null}
             {splits ? <Text style={styles.runSplits}>Splits: {splits}</Text> : null}
+            {warmCool.map((line) => (
+              <Text key={line} style={styles.runSplits}>
+                {line}
+              </Text>
+            ))}
             {run.logged_by && run.logged_by !== athleteId ? (
               <Text style={styles.runBy}>Entered by {enteredBy[run.logged_by] ?? 'a parent'}</Text>
             ) : null}
@@ -452,7 +461,7 @@ function NoteRow({ run }: { run: Run }) {
   const when = [
     date ? `${PLAN_DAYS[(date.getDay() + 6) % 7]}, ${formatShortDate(date)}` : run.logged_on,
     nameOf(workoutOf(run)) ?? 'Their own run',
-    formatMiles(run.distance_miles),
+    runMiles(run) > 0 ? formatMiles(round2(runMiles(run))) : null,
   ]
     .filter(Boolean)
     .join(' · ');

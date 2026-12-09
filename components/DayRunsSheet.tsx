@@ -14,7 +14,8 @@ import {
   milesNumber,
   parseLocalDateTime,
 } from '../lib/format';
-import { round2 } from '../lib/mileage';
+import { round2, runMiles, warmCoolLines } from '../lib/mileage';
+import { WARM_COOL_COLUMNS } from '../lib/types';
 import { raceResults, type RaceEvent } from '../lib/race';
 import { supabase } from '../lib/supabase';
 import { radius, spacing, type, type Palette } from '../lib/theme';
@@ -89,6 +90,7 @@ export function DayRunsSheet({
       .from('workout_logs')
       .select(
         'id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, split_seconds, race_seconds, '
+          + `${WARM_COOL_COLUMNS}, `
           + 'workouts(title, split_count, split_label, split_labels, race, meet, race_events)'
       )
       .eq('athlete_id', athleteId)
@@ -120,7 +122,7 @@ export function DayRunsSheet({
 
   const date = day ? parseLocalDateTime(day, '00:00') : null;
   const total = round2(
-    (runs ?? []).reduce((sum, run) => sum + (Number(run.distance_miles) || 0), 0)
+    (runs ?? []).reduce((sum, run) => sum + runMiles(run), 0)
   );
 
   return (
@@ -190,6 +192,7 @@ function RunRow({ run, onPress }: { run: WorkoutLogEntry; onPress?: () => void }
   ].filter((fact): fact is string => Boolean(fact));
   const splits = formatSplits(run.split_seconds, run.workout_split_labels);
   const results = raceResults(run.workout_race_events, run.race_seconds);
+  const warmCool = warmCoolLines(run);
   const title = run.workout_title ?? 'Run';
 
   const body = (
@@ -208,9 +211,16 @@ function RunRow({ run, onPress }: { run: WorkoutLogEntry; onPress?: () => void }
           </Text>
         ))}
         {facts.length || results.length === 0 ? (
-          <Text style={styles.rowFacts}>{facts.length ? facts.join(' · ') : 'Marked done'}</Text>
+          <Text style={styles.rowFacts}>
+            {facts.length ? `${warmCool.length > 0 ? 'Workout ' : ''}${facts.join(' · ')}` : 'Marked done'}
+          </Text>
         ) : null}
         {splits ? <Text style={styles.rowSplits}>Splits: {splits}</Text> : null}
+        {warmCool.map((line) => (
+          <Text key={line} style={styles.rowSplits}>
+            {line}
+          </Text>
+        ))}
         {run.notes ? <Text style={styles.rowNotes}>{run.notes}</Text> : null}
       </View>
       {onPress ? (

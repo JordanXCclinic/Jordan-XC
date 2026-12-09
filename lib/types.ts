@@ -208,11 +208,22 @@ export type WorkoutLog = {
    * the hundredth; null for an event not run. numeric, so it may arrive as strings.
    */
   race_seconds: (number | string | null)[] | null;
+  /**
+   * Warm-up and cool-down, apart from the workout in distance_miles and
+   * duration_seconds (0039). The day's miles are all three together.
+   */
+  warmup_miles: number | string | null;
+  warmup_seconds: number | null;
+  cooldown_miles: number | string | null;
+  cooldown_seconds: number | null;
 };
+
+/** The warm-up and cool-down columns, for queries that read a log's miles. */
+export const WARM_COOL_COLUMNS = 'warmup_miles, warmup_seconds, cooldown_miles, cooldown_seconds';
 
 export const WORKOUT_LOG_COLUMNS =
   'id, athlete_id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, '
-  + 'logged_by, split_seconds, race_seconds';
+  + `logged_by, split_seconds, race_seconds, ${WARM_COOL_COLUMNS}`;
 
 export const isCoach = (role: AppRole | undefined): boolean =>
   role === 'admin' || role === 'coach';

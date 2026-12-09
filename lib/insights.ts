@@ -1,5 +1,5 @@
 import { localDateKey } from './format';
-import { plannedMiles, round2, weekDays } from './mileage';
+import { pacedParts, plannedMiles, round2, runMiles, weekDays, type RunParts } from './mileage';
 
 /**
  * One runner's week as a coach reads it on the roster: what the plan asked
@@ -14,6 +14,11 @@ export type InsightRun = {
   distance_miles: number | string | null;
   duration_seconds: number | null;
   effort: number | null;
+  /** Warm-up and cool-down (0039), counted in the day's miles. */
+  warmup_miles?: number | string | null;
+  warmup_seconds?: number | null;
+  cooldown_miles?: number | string | null;
+  cooldown_seconds?: number | null;
 };
 
 export type InsightWorkout = {
@@ -58,9 +63,9 @@ export type InsightWeek<W, R> = {
   pacedMiles: number;
 };
 
-function milesOf(run: { distance_miles: number | string | null }): number {
-  const miles = Number(run.distance_miles);
-  return run.distance_miles !== null && Number.isFinite(miles) && miles > 0 ? miles : 0;
+/** A run's miles for the day, its warm-up and cool-down included (0039). */
+function milesOf(run: RunParts): number {
+  return runMiles(run);
 }
 
 /**
@@ -106,10 +111,10 @@ export function summarizeWeek<W extends InsightWorkout, R extends InsightRun>({
         effortSum += run.effort;
         effortCount += 1;
       }
-      if (run.duration_seconds && milesOf(run) > 0) {
-        seconds += run.duration_seconds;
-        pacedMiles += milesOf(run);
-      }
+      // Average pace counts every part with both a distance and a time.
+      const paced = pacedParts(run);
+      seconds += paced.seconds;
+      pacedMiles += paced.miles;
     }
 
     // A workout counts as done when a run sits on its day, or when a run was
