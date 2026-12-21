@@ -153,6 +153,11 @@ export function splitsLabel(workout: {
   split_labels?: string[] | null;
 }): string {
   if (workout.split_labels && workout.split_labels.length > 0) {
+    if (isRepSets(workout.split_labels)) {
+      return repGroups(workout.split_labels)
+        .map((group) => `${group.count} × ${group.label}`)
+        .join(', ');
+    }
     return `Ladder: ${workout.split_labels.join(' · ')}`;
   }
   const count = workout.split_count ?? 0;
@@ -168,6 +173,17 @@ export function formatSplits(
   labels?: string[] | null
 ): string | null {
   if (!splits || splits.length === 0) return null;
+  // Sets read as one group per distance: "1200: 4:01, 3:58 · 300: 0:52".
+  if (labels && isRepSets(labels)) {
+    const parts: string[] = [];
+    let rep = 0;
+    for (const group of repGroups(labels)) {
+      const times = splits.slice(rep, rep + group.count).map((seconds) => formatDuration(seconds) ?? '–');
+      rep += group.count;
+      if (times.length > 0) parts.push(`${group.label}: ${times.join(', ')}`);
+    }
+    return parts.join(' · ');
+  }
   return splits
     .map((seconds, rep) => {
       const time = formatDuration(seconds) ?? '–';
@@ -185,6 +201,50 @@ export function parseLadder(text: string): string[] {
     .split(',')
     .map((rep) => rep.trim())
     .filter(Boolean);
+}
+
+/**
+ * A workout's rep distances grouped where one repeats back to back:
+ * 1200, 1200, 1200, 1200, 300, 300, 300 → 4 × 1200, then 3 × 300.
+ */
+export function repGroups(labels: readonly string[]): { label: string; count: number }[] {
+  const groups: { label: string; count: number }[] = [];
+  for (const label of labels) {
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.count += 1;
+    else groups.push({ label, count: 1 });
+  }
+  return groups;
+}
+
+/**
+ * Sets, like 4 × 1200 then 3 × 300, rather than a ladder: some distance is run
+ * twice in a row. A ladder changes distance every rep. Both are stored the same
+ * way, one distance per rep, so this is how a screen tells them apart.
+ */
+export function isRepSets(labels: readonly string[] | null | undefined): boolean {
+  return !!labels && repGroups(labels).some((group) => group.count > 1);
+}
+
+/** Sets as the coach types them, one row each, spread into a distance per rep. */
+export function expandSets(rows: readonly { reps: number; distance: string }[]): string[] {
+  return rows.flatMap((row) => Array.from({ length: row.reps }, () => row.distance));
+}
+
+/**
+ * The name of one rep's box on the log form: "1200 · 2 of 4" in sets, so a
+ * runner knows where they are in the set, and "Rep 3 · 800" in a ladder.
+ */
+export function repFieldLabel(labels: readonly string[] | null | undefined, rep: number): string {
+  const label = labels?.[rep];
+  if (!labels || !label) return `Rep ${rep + 1}`;
+  if (!isRepSets(labels)) return `Rep ${rep + 1} · ${label}`;
+  let start = rep;
+  while (start > 0 && labels[start - 1] === label) start -= 1;
+  let end = rep;
+  while (end + 1 < labels.length && labels[end + 1] === label) end += 1;
+  const size = end - start + 1;
+  return size === 1 ? label : `${label} · ${rep - start + 1} of ${size}`;
 }
 
 export function formatMiles(miles: number | null): string | null {

@@ -20,10 +20,13 @@ import { useAuth } from '../../../../lib/auth';
 import { confirmDestructive } from '../../../../lib/confirm';
 import {
   PLAN_DAYS,
+  expandSets,
   formatMileRange,
   formatShortDate,
+  isRepSets,
   parseLadder,
   planDayLabel,
+  repGroups,
   splitsLabel,
   toDateInput,
 } from '../../../../lib/format';
@@ -33,8 +36,25 @@ import { planWeekOf, workoutDate } from '../../../../lib/training';
 
 const SPLIT_KINDS = [
   { value: 'same', label: 'All the same' },
+  { value: 'sets', label: 'Sets' },
   { value: 'ladder', label: 'Ladder' },
 ] as const;
+type SplitKind = (typeof SPLIT_KINDS)[number]['value'];
+
+/** One set of a mixed session, as typed: "4" reps of "1200". */
+type SetDraft = { reps: string; distance: string };
+const blankSet = (): SetDraft => ({ reps: '', distance: '' });
+
+/** The line under the set rows: "7 reps in all: 4 × 1200, 3 × 300". */
+function setsSummary(sets: SetDraft[]): string {
+  const filled = sets
+    .map((s) => ({ reps: Number(s.reps.trim()), distance: s.distance.trim() }))
+    .filter((s) => Number.isInteger(s.reps) && s.reps > 0 && s.distance);
+  if (filled.length === 0) return 'Each set is a number of reps at one distance, like 4 × 1200.';
+  const total = filled.reduce((sum, s) => sum + s.reps, 0);
+  const listed = filled.map((s) => `${s.reps} × ${s.distance}`).join(', ');
+  return `${total} ${total === 1 ? 'rep' : 'reps'} in all: ${listed}. Up to 30.`;
+}
 import { isSupabaseConfigured, supabase } from '../../../../lib/supabase';
 import { AUDIENCE_LABELS,
   PROFILE_COLUMNS,
@@ -136,9 +156,14 @@ export default function PlanEditor() {
   const [events, setEvents] = useState<EventDraft[]>([blankEvent()]);
   const [splitCount, setSplitCount] = useState('');
   const [splitLabel, setSplitLabel] = useState('');
-  /** Same distance every rep, or a ladder with a distance for each. */
-  const [splitKind, setSplitKind] = useState<'same' | 'ladder'>('same');
+  /**
+   * Same distance every rep; sets, like 4 × 1200 then 3 × 300; or a ladder
+   * with a distance for each rep. Sets and ladders are both stored as one
+   * distance per rep (split_labels), so no new column was needed.
+   */
+  const [splitKind, setSplitKind] = useState<SplitKind>('same');
   const [ladder, setLadder] = useState('');
+  const [sets, setSets] = useState<SetDraft[]>([blankSet(), blankSet()]);
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -396,6 +421,7 @@ export default function PlanEditor() {
     setSplitLabel('');
     setSplitKind('same');
     setLadder('');
+    setSets([blankSet(), blankSet()]);
     setDescription('');
     setError(null);
   }
@@ -422,8 +448,17 @@ export default function PlanEditor() {
     );
     setSplitCount(workout.split_count === null ? '' : String(workout.split_count));
     setSplitLabel(workout.split_label ?? '');
-    setSplitKind(workout.split_labels ? 'ladder' : 'same');
-    setLadder(workout.split_labels ? workout.split_labels.join(', ') : '');
+    // Reps stored one distance each read back as sets when a distance repeats
+    // back to back (4 × 1200, 3 × 300), and as a ladder when every rep changes.
+    const labels = workout.split_labels;
+    const asSets = isRepSets(labels);
+    setSplitKind(labels ? (asSets ? 'sets' : 'ladder') : 'same');
+    setLadder(labels && !asSets ? labels.join(', ') : '');
+    setSets(
+      labels && asSets
+        ? repGroups(labels).map((group) => ({ reps: String(group.count), distance: group.label }))
+        : [blankSet(), blankSet()]
+    );
     setDescription(workout.description ?? '');
     setError(null);
   }
@@ -521,7 +556,7 @@ export default function PlanEditor() {
       : null;
 
     // A ladder's reps are its distances; otherwise the coach gives a count.
-    const rungs = !race && splitsOn && splitKind === 'ladder' ? parseLadder(ladder) : null;
+    let rungs = !race && splitsOn && splitKind === 'ladder' ? parseLadder(ladder) : null;
     if (rungs !== null && (rungs.length < 2 || rungs.length > 30)) {
       setError('List each rep’s distance in order, separated by commas, like 400, 800, 1200.');
       return;
@@ -530,7 +565,47 @@ export default function PlanEditor() {
       setError('Keep each distance short, like 400 or 1 mile, separated by commas.');
       return;
     }
-    const reps = race || !splitsOn ? null : rungs ? rungs.length : Number(splitCount.trim());
+    // Sets: each row is a number of reps at one distance, spread into one
+    // distance per rep, the way a ladder is stored. One set on its own is just
+    // "all the same", so it is saved that way.
+    let sameLabel = splitLabel.trim();
+    let sameCount = splitCount.trim();
+    if (!race && splitsOn && splitKind === 'sets') {
+      const rows = sets
+        .map((row) => ({ reps: row.reps.trim(), distance: row.distance.trim() }))
+        .filter((row) => row.reps || row.distance);
+      if (rows.length === 0) {
+        setError('Add at least one set, like 4 reps of 1200.');
+        return;
+      }
+      for (const [index, row] of rows.entries()) {
+        const count = Number(row.reps);
+        if (!Number.isInteger(count) || count < 1 || count > 30) {
+          setError(`Set ${index + 1} needs a number of reps, like 4.`);
+          return;
+        }
+        if (!row.distance) {
+          setError(`Set ${index + 1} needs a distance, like 1200.`);
+          return;
+        }
+        if (row.distance.length > 20) {
+          setError(`Keep set ${index + 1}’s distance short, like 1200 or 1 mile.`);
+          return;
+        }
+      }
+      const parsed = rows.map((row) => ({ reps: Number(row.reps), distance: row.distance }));
+      if (parsed.reduce((sum, row) => sum + row.reps, 0) > 30) {
+        setError('All the sets together can be up to 30 reps.');
+        return;
+      }
+      if (parsed.length === 1) {
+        sameCount = String(parsed[0].reps);
+        sameLabel = parsed[0].distance;
+      } else {
+        rungs = expandSets(parsed);
+      }
+    }
+    const reps = race || !splitsOn ? null : rungs ? rungs.length : Number(sameCount);
     if (reps !== null && (!Number.isInteger(reps) || reps < 1 || reps > 30)) {
       setError('Splits need a number of reps from 1 to 30, like 6.');
       return;
@@ -552,7 +627,7 @@ export default function PlanEditor() {
         distance_miles_max: milesMax,
         intensity: race ? null : intensity.trim() || null,
         split_count: reps,
-        split_label: reps !== null && !rungs ? splitLabel.trim() || null : null,
+        split_label: reps !== null && !rungs ? sameLabel || null : null,
         split_labels: rungs,
         rest: false,
         race,
@@ -1098,6 +1173,60 @@ export default function PlanEditor() {
               maxLength={300}
             />
           ) : null}
+          {splitsOn && splitKind === 'sets' ? (
+            <View style={styles.raceEvents}>
+              {sets.map((draft, index) => (
+                <View key={index} style={styles.raceEventRow}>
+                  <View style={styles.raceEventSmall}>
+                    <TextField
+                      label={`Set ${index + 1} reps`}
+                      value={draft.reps}
+                      onChangeText={(text) =>
+                        setSets((all) => all.map((s, i) => (i === index ? { ...s, reps: text } : s)))
+                      }
+                      placeholder={index === 0 ? '4' : '3'}
+                      keyboardType="number-pad"
+                      required
+                      maxLength={2}
+                    />
+                  </View>
+                  <Text style={styles.setTimes}>×</Text>
+                  <View style={styles.raceEventName}>
+                    <TextField
+                      label="Distance"
+                      value={draft.distance}
+                      onChangeText={(text) =>
+                        setSets((all) => all.map((s, i) => (i === index ? { ...s, distance: text } : s)))
+                      }
+                      placeholder={index === 0 ? '1200' : '300'}
+                      required
+                      maxLength={20}
+                    />
+                  </View>
+                  {sets.length > 1 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove set ${index + 1}`}
+                      hitSlop={8}
+                      onPress={() => setSets((all) => all.filter((_, i) => i !== index))}
+                      style={styles.raceEventRemove}
+                    >
+                      <Ionicons name="close-circle" size={24} color={c.textFaint} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+              <Text style={styles.setsHint}>{setsSummary(sets)}</Text>
+              {sets.length < 10 ? (
+                <Button
+                  label="Add a set"
+                  variant="secondary"
+                  icon="add"
+                  onPress={() => setSets((all) => [...all, blankSet()])}
+                />
+              ) : null}
+            </View>
+          ) : null}
           {splitsOn && splitKind === 'same' ? (
             <View style={styles.row}>
               <View style={styles.half}>
@@ -1501,6 +1630,8 @@ const makeStyles = (c: Palette) =>
   raceEventName: { flex: 2 },
   raceEventSmall: { flex: 1 },
   raceEventRemove: { paddingBottom: spacing.md },
+  setTimes: { ...type.label, color: c.textMuted, paddingBottom: spacing.md },
+  setsHint: { ...type.caption, color: c.textMuted },
   error: { ...type.caption, color: c.danger, marginTop: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   editHint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },

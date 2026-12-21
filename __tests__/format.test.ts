@@ -1,4 +1,8 @@
 import {
+  expandSets,
+  isRepSets,
+  repFieldLabel,
+  repGroups,
   formatDuration,
   formatMileRange,
   formatMiles,
@@ -191,6 +195,44 @@ describe('ladders', () => {
       splitsLabel({ split_count: 3, split_label: null, split_labels: ['400', '800', '400'] })
     ).toBe('Ladder: 400 · 800 · 400');
     expect(formatSplits([72, 150, 70], ['400', '800', '400'])).toBe('400 1:12 · 800 2:30 · 400 1:10');
+  });
+});
+
+describe('sets', () => {
+  const session = ['1200', '1200', '1200', '1200', '300', '300', '300'];
+
+  it('spreads sets into a distance for each rep', () => {
+    expect(expandSets([{ reps: 4, distance: '1200' }, { reps: 3, distance: '300' }])).toEqual(session);
+  });
+
+  it('groups reps back into sets, and tells sets from a ladder', () => {
+    expect(repGroups(session)).toEqual([
+      { label: '1200', count: 4 },
+      { label: '300', count: 3 },
+    ]);
+    expect(isRepSets(session)).toBe(true);
+    expect(isRepSets(['400', '800', '1200', '800', '400'])).toBe(false);
+    expect(isRepSets(null)).toBe(false);
+  });
+
+  it('names sets the way a coach writes them', () => {
+    expect(splitsLabel({ split_count: 7, split_label: null, split_labels: session })).toBe('4 × 1200, 3 × 300');
+  });
+
+  it('labels each rep box by its place in the set', () => {
+    expect(repFieldLabel(session, 0)).toBe('1200 · 1 of 4');
+    expect(repFieldLabel(session, 3)).toBe('1200 · 4 of 4');
+    expect(repFieldLabel(session, 4)).toBe('300 · 1 of 3');
+    expect(repFieldLabel(['1200', '1200', '1600'], 2)).toBe('1600');
+    expect(repFieldLabel(['400', '800', '400'], 1)).toBe('Rep 2 · 800');
+    expect(repFieldLabel(null, 2)).toBe('Rep 3');
+  });
+
+  it('shows logged splits one set at a time, including a session cut short', () => {
+    expect(formatSplits([241, 238, 239, 242, 52, 51, 50], session)).toBe(
+      '1200: 4:01, 3:58, 3:59, 4:02 · 300: 0:52, 0:51, 0:50'
+    );
+    expect(formatSplits([241, 238, 239, 242, 52], session)).toBe('1200: 4:01, 3:58, 3:59, 4:02 · 300: 0:52');
   });
 });
 

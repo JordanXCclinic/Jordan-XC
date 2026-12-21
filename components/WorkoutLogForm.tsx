@@ -8,11 +8,14 @@ import {
   PLAN_DAYS,
   formatDuration,
   formatPace,
+  isRepSets,
   isSameDay,
   localDateKey,
   milesNumber,
   parseDuration,
   parseLocalDateTime,
+  repFieldLabel,
+  splitsLabel,
 } from '../lib/format';
 import { round2, weekDays } from '../lib/mileage';
 import { formatRaceTime, heatAndHip, parseRaceTime, type RaceEvent } from '../lib/race';
@@ -367,7 +370,9 @@ export function WorkoutLogForm({
         <View style={styles.splitsBlock}>
           <Text style={styles.label}>
             {splitLabels && splitLabels.length > 0
-              ? 'Splits · ladder'
+              ? isRepSets(splitLabels)
+                ? `Splits · ${splitsLabel({ split_count: splitLabels.length, split_label: null, split_labels: splitLabels })}`
+                : 'Splits · ladder'
               : `Splits${splitLabel ? ` · ${splits.length} × ${splitLabel}` : ''}`}
           </Text>
           <Text style={styles.hint}>Each rep’s time, like 2:45. Leave the end blank for reps you didn’t run.</Text>
@@ -375,7 +380,7 @@ export function WorkoutLogForm({
             {splits.map((split, rep) => (
               <View key={rep} style={styles.split}>
                 <TextField
-                  label={splitLabels?.[rep] ? `Rep ${rep + 1} · ${splitLabels[rep]}` : `Rep ${rep + 1}`}
+                  label={repFieldLabel(splitLabels, rep)}
                   value={split}
                   onChangeText={(next) =>
                     setSplits((current) => current.map((value, index) => (index === rep ? next : value)))
