@@ -1,5 +1,6 @@
-import { localDateKey } from './format';
+import { localDateKey, parseLocalDateTime } from './format';
 import { round2, runMiles, type RunParts } from './mileage';
+import { planDayToday, planWeekOf } from './training';
 
 /**
  * The coach's activity feed: every run the clinic logged on one day, like a
@@ -25,4 +26,28 @@ export function summarizeDay(runs: Run[]): { runs: number; runners: number; mile
 export function shiftDay(key: string, days: number): string {
   const [y, m, d] = key.split('-').map(Number);
   return localDateKey(new Date(y!, m! - 1, d! + days));
+}
+
+/** A runner's plan assignment, as plan_assignments holds it. */
+export type Assignment = { athlete_id: string; plan_id: string; starts_on: string };
+
+/**
+ * Which plan day a run fell on, for a run logged without tapping a workout
+ * (from Log a run on the Me tab): the plan the runner was on that day, which
+ * is the one that started most recently on or before it, then its week and
+ * weekday. Null when no plan had started by then.
+ */
+export function planDayFor(
+  assignments: readonly Assignment[],
+  athleteId: string,
+  loggedOn: string
+): { planId: string; week: number; day: number } | null {
+  const date = parseLocalDateTime(loggedOn, '00:00');
+  if (!date) return null;
+  const current = assignments
+    .filter((a) => a.athlete_id === athleteId && a.starts_on <= loggedOn)
+    .sort((a, b) => (a.starts_on < b.starts_on ? 1 : -1))[0];
+  if (!current) return null;
+  const week = planWeekOf(current.starts_on, date);
+  return week ? { planId: current.plan_id, week, day: planDayToday(date) } : null;
 }

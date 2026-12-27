@@ -6,7 +6,7 @@ import { Avatar } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
 import { Card } from '../../../components/Card';
 import { EmptyState, LoadingState, Screen } from '../../../components/Screen';
-import { shiftDay, summarizeDay } from '../../../lib/activity';
+import { planDayFor, shiftDay, summarizeDay, type Assignment } from '../../../lib/activity';
 import { likedLine } from '../../../lib/likes';
 import { fetchLikes, likeRun, unlikeRun } from '../../../lib/runLikes';
 import { useAuth } from '../../../lib/auth';
@@ -47,11 +47,13 @@ type EmbeddedWorkout = {
   race: boolean;
   meet: string | null;
   race_events: RaceEvent[] | null;
+  rest: boolean;
 };
 
-const EMBED =
-  'workouts(title, description, distance_miles, distance_miles_max, intensity, split_count, '
-  + 'split_label, split_labels, race, meet, race_events)';
+const PLAN_FIELDS =
+  'title, description, distance_miles, distance_miles_max, intensity, split_count, '
+  + 'split_label, split_labels, race, meet, race_events, rest';
+const EMBED = `workouts(${PLAN_FIELDS})`;
 
 type Activity = WorkoutLog & {
   created_at: string;
@@ -85,6 +87,11 @@ export default function Activities() {
   const [runs, setRuns] = useState<Activity[]>([]);
   /** Each run's likes, by run id: a coach's thumbs-up that the runner sees. */
   const [likes, setLikes] = useState<Record<string, RunLike[]>>({});
+  /**
+   * The plan's workout for the day, by run id, for runs logged without tapping
+   * a workout (Log a run on the Me tab), so the coach still sees what was planned.
+   */
+  const [planFor, setPlanFor] = useState<Record<string, EmbeddedWorkout>>({});
   const [likeError, setLikeError] = useState<string | null>(null);
   const [people, setPeople] = useState<Record<string, Person>>({});
   const [loading, setLoading] = useState(true);
@@ -117,6 +124,7 @@ export default function Activities() {
     const rows = (data as Activity[] | null) ?? [];
     setRuns(rows);
     setLikes(await fetchLikes(rows.map((run) => run.id)));
+    setPlanFor(await plansForUnlinked(rows.filter((run) => !workoutOf(run))));
     setLikeError(null);
 
     // Runners and any parent who entered a run for them, in one query.
@@ -267,7 +275,11 @@ export default function Activities() {
             const warmCool = warmCoolLines(run);
             const race = workout?.race ?? false;
             const results = race ? raceResults(workout?.race_events, run.race_seconds) : [];
-            const planned = !race && workout ? plannedLine(workout) : null;
+            // The workout the run was logged against, or failing that the
+            // runner's plan for that day.
+            const fromDay = workout ? null : (planFor[run.id] ?? null);
+            const plan = workout ?? fromDay;
+            const planned = plan && !(workout && race) ? plannedLine(plan) : null;
             const runLikes = likes[run.id] ?? [];
             const mine = likedByMe(run.id);
             const likedBy = likedLine(runLikes);
@@ -348,14 +360,20 @@ export default function Activities() {
                     <Text style={styles.noteText}>{run.notes}</Text>
                   </View>
                 ) : null}
-                {planned || workout?.description ? (
+                {planned || plan?.description || fromDay ? (
                   <View style={styles.planned}>
-                    <Text style={styles.plannedLabel}>PLANNED</Text>
-                    {planned ? <Text style={styles.plannedLine}>{planned}</Text> : null}
-                    {workout?.description ? (
-                      <Text style={styles.plannedText} numberOfLines={4}>
-                        {workout.description}
+                    <Text style={styles.plannedLabel}>{fromDay ? 'PLANNED FOR THIS DAY' : 'PLANNED'}</Text>
+                    {fromDay ? (
+                      <Text style={styles.plannedTitle}>
+                        {fromDay.rest ? 'Rest day' : fromDay.race ? `Race: ${fromDay.meet ?? fromDay.title}` : fromDay.title}
                       </Text>
+                    ) : null}
+                    {planned ? <Text style={styles.plannedLine}>{planned}</Text> : null}
+                    {plan?.description ? (
+                      <View style={styles.details}>
+                        <Text style={styles.detailsLabel}>Details</Text>
+                        <Text style={styles.plannedText}>{plan.description}</Text>
+                      </View>
                     ) : null}
                   </View>
                 ) : null}
@@ -390,8 +408,40 @@ export default function Activities() {
   );
 }
 
+/**
+ * For runs not logged against a workout, the runner's planned workout for
+ * that day, by run id: the plan they were on then, its week and weekday.
+ */
+async function plansForUnlinked(runs: Activity[]): Promise<Record<string, EmbeddedWorkout>> {
+  const found: Record<string, EmbeddedWorkout> = {};
+  if (runs.length === 0) return found;
+  const athletes = [...new Set(runs.map((run) => run.athlete_id))];
+  const { data: assigned } = await supabase
+    .from('plan_assignments')
+    .select('athlete_id, plan_id, starts_on')
+    .in('athlete_id', athletes);
+  const picks = runs
+    .map((run) => ({ run, day: planDayFor((assigned as Assignment[] | null) ?? [], run.athlete_id, run.logged_on) }))
+    .filter((pick): pick is { run: Activity; day: NonNullable<typeof pick.day> } => pick.day !== null);
+  if (picks.length === 0) return found;
+  const { data: rows } = await supabase
+    .from('workouts')
+    .select(`plan_id, week_number, day_of_week, ${PLAN_FIELDS}`)
+    .in('plan_id', [...new Set(picks.map((pick) => pick.day.planId))])
+    .in('week_number', [...new Set(picks.map((pick) => pick.day.week))]);
+  type Row = EmbeddedWorkout & { plan_id: string; week_number: number; day_of_week: number };
+  for (const { run, day } of picks) {
+    const match = ((rows as Row[] | null) ?? []).find(
+      (row) => row.plan_id === day.planId && row.week_number === day.week && row.day_of_week === day.day
+    );
+    if (match) found[run.id] = match;
+  }
+  return found;
+}
+
 /** What the coach planned for the day: "6 mi · Hard · 4 × 1200, 3 × 300". */
 function plannedLine(workout: EmbeddedWorkout): string | null {
+  if (workout.rest) return null;
   const parts = [
     formatMileRange(workout.distance_miles, workout.distance_miles_max),
     workout.intensity,
@@ -501,7 +551,10 @@ const makeStyles = (c: Palette) =>
     },
     plannedLabel: { ...type.overline, color: c.primary },
     plannedLine: { ...type.bodyStrong, color: c.text },
-    plannedText: { ...type.caption, color: c.textMuted },
+    plannedTitle: { ...type.bodyStrong, color: c.text },
+    details: { marginTop: spacing.xs, gap: 2 },
+    detailsLabel: { ...type.caption, color: c.textMuted, fontWeight: '700' },
+    plannedText: { ...type.body, color: c.text },
     actions: {
       flexDirection: 'row',
       alignItems: 'center',

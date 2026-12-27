@@ -25,3 +25,24 @@ describe('shiftDay', () => {
     expect(shiftDay('2026-11-01', 1)).toBe('2026-11-02');
   });
 });
+
+import { planDayFor } from '../lib/activity';
+
+describe('planDayFor', () => {
+  const assignments = [
+    { athlete_id: 'ava', plan_id: 'fall', starts_on: '2026-12-07' },
+    { athlete_id: 'ava', plan_id: 'winter', starts_on: '2026-12-21' },
+    { athlete_id: 'jack', plan_id: 'base', starts_on: '2026-12-21' },
+  ];
+
+  it('finds the plan, week and weekday a run fell on', () => {
+    expect(planDayFor(assignments, 'ava', '2026-12-16')).toEqual({ planId: 'fall', week: 2, day: 3 });
+    expect(planDayFor(assignments, 'ava', '2026-12-23')).toEqual({ planId: 'winter', week: 1, day: 3 });
+    expect(planDayFor(assignments, 'ava', '2026-12-27')).toEqual({ planId: 'winter', week: 1, day: 7 });
+  });
+
+  it('finds nothing before a plan starts, or for someone else', () => {
+    expect(planDayFor(assignments, 'ava', '2026-12-01')).toBeNull();
+    expect(planDayFor(assignments, 'mia', '2026-12-23')).toBeNull();
+  });
+});
