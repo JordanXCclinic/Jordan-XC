@@ -203,6 +203,24 @@ export function parseLadder(text: string): string[] {
     .filter(Boolean);
 }
 
+/** The intensity buttons on a workout, in order. Anything else is "Other". */
+export const INTENSITY_PRESETS = ['Easy', 'Moderate', 'Hard', 'Race Effort'] as const;
+
+/**
+ * A saved intensity read back onto the buttons: "hard" lights Hard, and a word
+ * of the coach's own, like "Tempo", lights Other with the word kept.
+ */
+export type IntensityChoice = (typeof INTENSITY_PRESETS)[number] | 'Other';
+
+export function intensityChoice(
+  text: string | null | undefined
+): { choice: IntensityChoice | null; other: string } {
+  const typed = (text ?? '').trim();
+  if (!typed) return { choice: null, other: '' };
+  const preset = INTENSITY_PRESETS.find((p) => p.toLowerCase() === typed.toLowerCase());
+  return preset ? { choice: preset, other: '' } : { choice: 'Other', other: typed };
+}
+
 /**
  * A workout's rep distances grouped where one repeats back to back:
  * 1200, 1200, 1200, 1200, 300, 300, 300 → 4 × 1200, then 3 × 300.

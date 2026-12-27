@@ -246,3 +246,21 @@ describe('splitDuration', () => {
     expect(splitDuration(0)).toEqual([0, 0, 0]);
   });
 });
+
+import { intensityChoice } from '../lib/format';
+
+describe('intensity buttons', () => {
+  it('puts a saved intensity back on its button, whatever its case', () => {
+    expect(intensityChoice('Hard')).toEqual({ choice: 'Hard', other: '' });
+    expect(intensityChoice(' race effort ')).toEqual({ choice: 'Race Effort', other: '' });
+  });
+
+  it('keeps a word of the coach’s own under Other', () => {
+    expect(intensityChoice('Tempo')).toEqual({ choice: 'Other', other: 'Tempo' });
+  });
+
+  it('leaves no button lit when there is no intensity', () => {
+    expect(intensityChoice(null)).toEqual({ choice: null, other: '' });
+    expect(intensityChoice('  ')).toEqual({ choice: null, other: '' });
+  });
+});

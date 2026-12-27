@@ -20,9 +20,12 @@ import { useAuth } from '../../../../lib/auth';
 import { confirmDestructive } from '../../../../lib/confirm';
 import {
   PLAN_DAYS,
+  INTENSITY_PRESETS,
+  type IntensityChoice,
   expandSets,
   formatMileRange,
   formatShortDate,
+  intensityChoice,
   isRepSets,
   parseLadder,
   planDayLabel,
@@ -40,6 +43,12 @@ const SPLIT_KINDS = [
   { value: 'ladder', label: 'Ladder' },
 ] as const;
 type SplitKind = (typeof SPLIT_KINDS)[number]['value'];
+
+/** Intensity is picked from buttons; Other opens a box for the coach's own word. */
+const INTENSITY_OPTIONS: readonly { value: IntensityChoice; label: string }[] = [
+  ...INTENSITY_PRESETS.map((value) => ({ value, label: value })),
+  { value: 'Other', label: 'Other' },
+];
 
 /** One set of a mixed session, as typed: "4" reps of "1200". */
 type SetDraft = { reps: string; distance: string };
@@ -145,7 +154,10 @@ export default function PlanEditor() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [distance, setDistance] = useState('');
   const [distanceMax, setDistanceMax] = useState('');
-  const [intensity, setIntensity] = useState('');
+  /** A button (Easy, Moderate, Hard, Race Effort, Other), or none: it's optional. */
+  const [intensity, setIntensity] = useState<IntensityChoice | null>(null);
+  /** What the coach typed after picking Other, like "Tempo". */
+  const [otherIntensity, setOtherIntensity] = useState('');
   /** Interval sessions: runners enter each rep's time when they log it. */
   const [splitsOn, setSplitsOn] = useState(false);
   /** A rest day: written on purpose, so the week counts as complete (0033). */
@@ -411,7 +423,8 @@ export default function PlanEditor() {
     setTitle('');
     setDistance('');
     setDistanceMax('');
-    setIntensity('');
+    setIntensity(null);
+    setOtherIntensity('');
     setSplitsOn(false);
     setRest(false);
     setRace(false);
@@ -436,7 +449,9 @@ export default function PlanEditor() {
     setDistanceMax(
       workout.distance_miles_max === null ? '' : String(workout.distance_miles_max)
     );
-    setIntensity(workout.intensity ?? '');
+    const saved = intensityChoice(workout.intensity);
+    setIntensity(saved.choice);
+    setOtherIntensity(saved.other);
     setSplitsOn(workout.split_count !== null);
     setRest(workout.rest);
     setRace(workout.race);
@@ -625,7 +640,7 @@ export default function PlanEditor() {
         description: description.trim() || null,
         distance_miles: miles,
         distance_miles_max: milesMax,
-        intensity: race ? null : intensity.trim() || null,
+        intensity: race ? null : intensity === 'Other' ? otherIntensity.trim() || null : intensity,
         split_count: reps,
         split_label: reps !== null && !rungs ? sameLabel || null : null,
         split_labels: rungs,
@@ -1138,12 +1153,23 @@ export default function PlanEditor() {
           </View>
           {!race ? (
           <>
-          <TextField
+          <ChipSelect
             label="Intensity"
+            options={INTENSITY_OPTIONS}
             value={intensity}
-            onChangeText={setIntensity}
-            placeholder="Hard"
+            // Tapping the lit button again clears it: intensity is optional.
+            onChange={(next) => setIntensity((current) => (current === next ? null : next))}
+            hint="Optional. Tap a button again to clear it."
           />
+          {intensity === 'Other' ? (
+            <TextField
+              label="Other intensity"
+              value={otherIntensity}
+              onChangeText={setOtherIntensity}
+              placeholder="Tempo"
+              maxLength={30}
+            />
+          ) : null}
           <SwitchRow
             label="Runners enter splits"
             hint="For intervals: each runner types in every rep's time when they log it."
