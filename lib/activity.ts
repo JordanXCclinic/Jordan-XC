@@ -51,3 +51,18 @@ export function planDayFor(
   const week = planWeekOf(current.starts_on, date);
   return week ? { planId: current.plan_id, week, day: planDayToday(date) } : null;
 }
+
+/** Efforts this high on a day planned easy are worth a coach's look. */
+export const HEADS_UP_EFFORT = 9;
+
+/**
+ * A flag for the coach when a run was much harder than planned: an effort of
+ * 9 or 10 out of 10 on a day the plan called easy (or recovery). Null when
+ * nothing stands out, including when the plan gave no intensity.
+ */
+export function headsUp(effort: number | null | undefined, plannedIntensity: string | null | undefined): string | null {
+  if (effort == null || effort < HEADS_UP_EFFORT) return null;
+  const planned = (plannedIntensity ?? '').toLowerCase();
+  if (!/\b(easy|recovery)\b/.test(planned)) return null;
+  return `Effort ${effort}/10 on a day planned ${plannedIntensity!.trim().toLowerCase()}`;
+}

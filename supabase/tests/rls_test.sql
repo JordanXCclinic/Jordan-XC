@@ -2754,3 +2754,74 @@ begin
   end if;
 end $$;
 reset role;
+
+-- 0042: the evening reminder to log today's workout.
+insert into auth.users (id) values ('c9000000-0000-0000-0000-000000000005');
+insert into profiles (id, full_name, role, managed) values
+  ('c9000000-0000-0000-0000-000000000005', 'Mo Managed', 'athlete', true);
+insert into guardian_links (athlete_id, guardian_id)
+values ('c9000000-0000-0000-0000-000000000005', 'c9000000-0000-0000-0000-000000000002');
+update profiles set push_token = 'ExponentPushToken[runner]' where id = 'c9000000-0000-0000-0000-000000000001';
+update profiles set push_token = 'ExponentPushToken[parent]' where id = 'c9000000-0000-0000-0000-000000000002';
+insert into training_plans (id, name, created_by)
+values ('c9200000-0000-0000-0000-000000000001', 'Reminder plan', 'aaaaaaaa-1111-1111-1111-111111111111');
+insert into workouts (plan_id, week_number, day_of_week, title, rest, race, meet) values
+  ('c9200000-0000-0000-0000-000000000001', 1, 1, 'Easy run', false, false, null),
+  ('c9200000-0000-0000-0000-000000000001', 1, 2, 'Rest day', true, false, null),
+  ('c9200000-0000-0000-0000-000000000001', 1, 3, 'Opener', false, true, 'Opener');
+insert into plan_assignments (plan_id, athlete_id, starts_on, assigned_by) values
+  ('c9200000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '2026-12-21', 'aaaaaaaa-1111-1111-1111-111111111111'),
+  ('c9200000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000005', '2026-12-21', 'aaaaaaaa-1111-1111-1111-111111111111');
+
+do $$
+declare v jsonb;
+begin
+  if (select count(*) from log_reminder_due('2026-12-21')) = 2
+  then raise notice 'PASS: both runners with a workout today and nothing logged are due a reminder';
+  else raise notice 'FAIL: % runners due a reminder, expected 2', (select count(*) from log_reminder_due('2026-12-21'));
+  end if;
+
+  v := queue_log_reminders('2026-12-21');
+  if jsonb_array_length(v) = 2
+     and v @> '[{"to": "ExponentPushToken[runner]", "title": "Log today''s workout"}]'
+     and exists (select 1 from jsonb_array_elements(v) m
+                  where m->>'to' = 'ExponentPushToken[parent]' and m->>'body' like 'Mo had Easy run planned today%')
+  then raise notice 'PASS: the runner is reminded, and a runner without a phone through their parent';
+  else raise notice 'FAIL: wrong reminders: %', v;
+  end if;
+
+  if jsonb_array_length(queue_log_reminders('2026-12-21')) = 0
+  then raise notice 'PASS: nobody is reminded twice in a day';
+  else raise notice 'FAIL: a runner was reminded twice in one day';
+  end if;
+
+  if (select count(*) from log_reminder_due('2026-12-22')) = 0
+  then raise notice 'PASS: no reminder on a rest day';
+  else raise notice 'FAIL: a rest day sent a reminder';
+  end if;
+
+  -- Race day: the runner logs their times; the parent has reminders off.
+  insert into workout_logs (athlete_id, logged_on, distance_miles)
+  values ('c9000000-0000-0000-0000-000000000001', '2026-12-23', 4);
+  if (select array_agg(athlete_id) from log_reminder_due('2026-12-23')) = array['c9000000-0000-0000-0000-000000000005'::uuid]
+  then raise notice 'PASS: a runner who logged today is not reminded';
+  else raise notice 'FAIL: a runner who logged was still due a reminder';
+  end if;
+  update profiles set notification_prefs = notification_prefs || '{"reminders": false}'
+   where id = 'c9000000-0000-0000-0000-000000000002';
+  if jsonb_array_length(queue_log_reminders('2026-12-23')) = 0
+  then raise notice 'PASS: switching reminders off in Settings stops them';
+  else raise notice 'FAIL: a reminder went to someone who switched them off';
+  end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  perform queue_log_reminders('2026-12-24');
+  raise notice 'FAIL: the app could run the reminder queue';
+exception when insufficient_privilege then
+  raise notice 'PASS: only the database timer can send reminders';
+end $$;
+reset role;

@@ -10,6 +10,8 @@ export type NotificationPrefs = {
   workouts: boolean;
   learn: boolean;
   meetings: boolean;
+  /** The 7 PM nudge when today's workout isn't logged (0042). */
+  reminders: boolean;
 };
 
 /** Everything on: what a new member starts with once they allow notifications. */
@@ -19,6 +21,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   workouts: true,
   learn: true,
   meetings: true,
+  reminders: true,
 };
 
 export const PREF_LABELS: Record<keyof NotificationPrefs, { title: string; hint: string }> = {
@@ -30,6 +33,10 @@ export const PREF_LABELS: Record<keyof NotificationPrefs, { title: string; hint:
   workouts: { title: 'New workouts', hint: 'When a coach posts training for you.' },
   learn: { title: 'Learn sessions', hint: 'New articles and videos from the coaches.' },
   meetings: { title: 'Meetings', hint: 'Confirmations and reminders for one-on-one times.' },
+  reminders: {
+    title: 'Log reminders',
+    hint: 'At 7 PM if today’s workout or race isn’t logged yet.',
+  },
 };
 
 /** Expo needs the EAS project id to mint a token; it is absent until EAS is set up. */

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AthleteSummary } from '../../../../components/AthleteSummary';
+import { RaceResults } from '../../../../components/RaceResults';
 import {
   AthleteTrainingWeeks,
   type RosterAssignment,
@@ -203,6 +204,9 @@ export default function AthleteDetail() {
         }
       />
       <AthleteSummary athleteId={athlete.id} />
+
+      <SectionHeader title="Races" />
+      <RaceResults athleteId={athlete.id} refreshKey={refreshKey} />
 
       <SectionHeader title="Guardians" />
       {guardians.length === 0 ? (

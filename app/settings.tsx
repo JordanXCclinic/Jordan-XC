@@ -41,7 +41,9 @@ export default function Settings() {
   const { profile, session, signOut, refreshProfile } = useAuth();
   const { mode, setMode } = useAppearance();
   const [pushOn, setPushOn] = useState(Boolean(profile?.push_token));
-  const [prefs, setPrefs] = useState<NotificationPrefs>(profile?.notification_prefs ?? DEFAULT_PREFS);
+  // Saved choices over the defaults, so a category added since (reminders,
+  // 0042) shows as on, which is how the database treats it.
+  const [prefs, setPrefs] = useState<NotificationPrefs>({ ...DEFAULT_PREFS, ...profile?.notification_prefs });
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);

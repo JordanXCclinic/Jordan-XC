@@ -46,3 +46,20 @@ describe('planDayFor', () => {
     expect(planDayFor(assignments, 'mia', '2026-12-23')).toBeNull();
   });
 });
+
+import { headsUp } from '../lib/activity';
+
+describe('headsUp', () => {
+  it('flags a 9 or 10 on a day planned easy', () => {
+    expect(headsUp(9, 'Easy')).toBe('Effort 9/10 on a day planned easy');
+    expect(headsUp(10, 'recovery')).toBe('Effort 10/10 on a day planned recovery');
+  });
+
+  it('leaves hard days, lower efforts and unplanned runs alone', () => {
+    expect(headsUp(10, 'Hard')).toBeNull();
+    expect(headsUp(8, 'Easy')).toBeNull();
+    expect(headsUp(9, null)).toBeNull();
+    expect(headsUp(null, 'Easy')).toBeNull();
+    expect(headsUp(9, 'Race Effort')).toBeNull();
+  });
+});

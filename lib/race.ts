@@ -204,3 +204,87 @@ export function runnerRaces(
   }
   return races.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.meet.localeCompare(b.meet)));
 }
+
+/**
+ * One event name however it was typed: "1600m", "1600 m" and "1600" are the
+ * same race, as are "Mile" and "1 mile". Used to find a runner's best in each.
+ */
+export function eventKey(event: string): string {
+  const name = event.trim().toLowerCase().replace(/\s+/g, '');
+  if (/^(1)?mile$/.test(name)) return 'mile';
+  const metres = /^(\d+)m?$/.exec(name);
+  if (metres) return `${metres[1]}m`;
+  return name;
+}
+
+/** Metres in an event, to list events shortest first; Infinity when unknown. */
+function eventMetres(key: string): number {
+  if (key === 'mile') return 1609;
+  const metres = /^(\d+)m$/.exec(key);
+  if (metres) return Number(metres[1]);
+  const km = /^(\d+(?:\.\d+)?)k(m)?$/.exec(key);
+  if (km) return Number(km[1]) * 1000;
+  return Infinity;
+}
+
+export type MeetResult = {
+  workoutId: string;
+  /** "2026-12-12". */
+  key: string;
+  date: Date;
+  meet: string;
+  /** Today or later. */
+  upcoming: boolean;
+  events: { event: string; meta: string; time: string | null; pr: boolean }[];
+};
+
+export type EventPr = { event: string; time: string; meet: string; date: Date };
+
+/**
+ * A runner's races as their profile shows them: their best time in each event
+ * (shortest event first), and every meet, newest first with the ones still to
+ * come at the top. A time is a PR when it is the best logged in that event.
+ */
+export function raceHistory(
+  races: { workoutId: string; key: string; date: Date; meet: string; events: RaceEvent[]; seconds: (number | string | null)[] | null }[],
+  todayKey: string
+): { prs: EventPr[]; meets: MeetResult[] } {
+  const best = new Map<string, { label: string; seconds: number; meet: string; date: Date }>();
+  for (const race of races) {
+    race.events.forEach((entry, index) => {
+      const seconds = Number(race.seconds?.[index]);
+      if (!Number.isFinite(seconds) || seconds <= 0) return;
+      const key = eventKey(entry.event);
+      const current = best.get(key);
+      if (!current || seconds < current.seconds) {
+        best.set(key, { label: current?.label ?? entry.event.trim(), seconds, meet: race.meet, date: race.date });
+      }
+    });
+  }
+
+  const prs = [...best.entries()]
+    .sort(([a], [b]) => eventMetres(a) - eventMetres(b) || a.localeCompare(b))
+    .map(([, pr]) => ({ event: pr.label, time: formatRaceTime(pr.seconds)!, meet: pr.meet, date: pr.date }));
+
+  const meets = races
+    .map((race) => ({
+      workoutId: race.workoutId,
+      key: race.key,
+      date: race.date,
+      meet: race.meet,
+      upcoming: race.key >= todayKey && !race.seconds?.some((value) => Number(value) > 0),
+      events: race.events.map((entry, index) => {
+        const seconds = Number(race.seconds?.[index]);
+        const logged = Number.isFinite(seconds) && seconds > 0;
+        return {
+          event: entry.event,
+          meta: heatAndHip(entry),
+          time: logged ? formatRaceTime(seconds) : null,
+          pr: logged && best.get(eventKey(entry.event))?.seconds === seconds,
+        };
+      }),
+    }))
+    .sort((a, b) => (a.upcoming !== b.upcoming ? (a.upcoming ? -1 : 1) : a.upcoming ? (a.key < b.key ? -1 : 1) : a.key < b.key ? 1 : -1));
+
+  return { prs, meets };
+}

@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AddAthleteCard } from '../../components/AddAthleteCard';
 import { AthleteSummary } from '../../components/AthleteSummary';
+import { RaceResults } from '../../components/RaceResults';
 import { SetUpRunnerCards } from '../../components/SetUpRunnerCard';
 import { Avatar } from '../../components/Avatar';
 import { Badge } from '../../components/Badge';
@@ -102,6 +103,10 @@ export default function ProfileTab() {
                 canLog={own || isParent(role)}
                 refreshKey={mileageKey}
               />
+
+              {/* Every race on their plan, filled in as times are logged. */}
+              <SectionHeader title={own ? 'Your races' : `${firstName(subject.full_name)}’s races`} />
+              <RaceResults athleteId={subject.id} refreshKey={mileageKey} />
 
               <SectionHeader
                 title={own ? 'Your profile' : `${firstName(subject.full_name)}’s profile`}

@@ -6,7 +6,7 @@ import { Avatar } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
 import { Card } from '../../../components/Card';
 import { EmptyState, LoadingState, Screen } from '../../../components/Screen';
-import { planDayFor, shiftDay, summarizeDay, type Assignment } from '../../../lib/activity';
+import { headsUp, planDayFor, shiftDay, summarizeDay, type Assignment } from '../../../lib/activity';
 import { likedLine } from '../../../lib/likes';
 import { fetchLikes, likeRun, unlikeRun } from '../../../lib/runLikes';
 import { useAuth } from '../../../lib/auth';
@@ -263,6 +263,19 @@ export default function Activities() {
             </Text>
           ) : null}
           {likeError ? <Text style={styles.error}>{likeError}</Text> : null}
+          {(() => {
+            const flagged = runs.filter((run) =>
+              headsUp(run.effort, (workoutOf(run) ?? planFor[run.id] ?? null)?.intensity)
+            ).length;
+            return flagged > 0 ? (
+              <View style={styles.flagSummary}>
+                <Ionicons name="alert-circle" size={18} color={c.warning} />
+                <Text style={styles.flagText}>
+                  {flagged} {flagged === 1 ? 'run' : 'runs'} to look at: much harder than planned
+                </Text>
+              </View>
+            ) : null;
+          })()}
 
           {runs.map((run) => {
             const person = people[run.athlete_id];
@@ -280,6 +293,7 @@ export default function Activities() {
             const fromDay = workout ? null : (planFor[run.id] ?? null);
             const plan = workout ?? fromDay;
             const planned = plan && !(workout && race) ? plannedLine(plan) : null;
+            const flag = headsUp(run.effort, plan?.intensity);
             const runLikes = likes[run.id] ?? [];
             const mine = likedByMe(run.id);
             const likedBy = likedLine(runLikes);
@@ -296,6 +310,12 @@ export default function Activities() {
                   router.push({ pathname: '/(tabs)/coach/roster/[id]', params: { id: run.athlete_id } })
                 }
               >
+                {flag ? (
+                  <View style={styles.flag} accessibilityRole="alert">
+                    <Ionicons name="alert-circle" size={18} color={c.warning} />
+                    <Text style={styles.flagText}>Heads-up: {flag}</Text>
+                  </View>
+                ) : null}
                 <View style={styles.head}>
                   <Avatar name={name} size={44} />
                   <View style={styles.headText}>
@@ -541,6 +561,25 @@ const makeStyles = (c: Palette) =>
     noteText: { ...type.body, color: c.text },
     by: { ...type.caption, color: c.textFaint, marginTop: spacing.sm },
     likedSummary: { ...type.caption, color: c.textMuted },
+    flag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: c.warningTint,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      marginBottom: spacing.md,
+    },
+    flagSummary: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: c.warningTint,
+      borderRadius: radius.lg,
+      padding: spacing.md,
+    },
+    flagText: { ...type.label, color: c.warning, flex: 1 },
     planned: {
       marginTop: spacing.md,
       backgroundColor: c.primaryTint,
