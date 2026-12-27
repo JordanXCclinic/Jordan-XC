@@ -2674,3 +2674,83 @@ begin
   end if;
 end $$;
 reset role;
+
+-- 0041: who opened a Learn session, counted for the coaches.
+insert into posts (id, author_id, title, slug, body, audience, published_at) values
+  ('c9100000-0000-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', 'Pacing', 'views-pacing', 'Body', 'everyone', now()),
+  ('c9100000-0000-0000-0000-000000000002', 'aaaaaaaa-1111-1111-1111-111111111111', 'Draft', 'views-draft', 'Body', 'everyone', null);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  insert into lesson_views (post_id, profile_id)
+  values ('c9100000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001')
+  on conflict do nothing;
+  insert into lesson_views (post_id, profile_id)
+  values ('c9100000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001')
+  on conflict do nothing;
+  if (select count(*) from lesson_views where post_id = 'c9100000-0000-0000-0000-000000000001') = 1
+  then raise notice 'PASS: opening a session records one view however often it is opened';
+  else raise notice 'FAIL: views were not counted once per person';
+  end if;
+exception when others then
+  raise notice 'FAIL: a runner could not record a view (%)', sqlerrm;
+end $$;
+
+do $$
+begin
+  insert into lesson_views (post_id, profile_id)
+  values ('c9100000-0000-0000-0000-000000000002', 'c9000000-0000-0000-0000-000000000001');
+  raise notice 'FAIL: a view was recorded on a session the runner cannot see';
+exception when others then
+  raise notice 'PASS: no view on a session the runner cannot see (%)', sqlerrm;
+end $$;
+
+do $$
+begin
+  insert into lesson_views (post_id, profile_id)
+  values ('c9100000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003');
+  raise notice 'FAIL: a runner recorded a view for someone else';
+exception when others then
+  raise notice 'PASS: a view is recorded only for yourself (%)', sqlerrm;
+end $$;
+
+insert into lesson_completions (post_id, profile_id)
+values ('c9100000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001');
+
+do $$
+begin
+  if (select count(*) from lesson_view_counts()) = 0
+  then raise notice 'PASS: a runner cannot read the view counts';
+  else raise notice 'FAIL: a runner read the coaches'' view counts';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+insert into lesson_views (post_id, profile_id)
+values ('c9100000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002');
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  if (select count(*) from lesson_views) = 0
+  then raise notice 'PASS: another family cannot see who viewed a session';
+  else raise notice 'FAIL: another family can see other people''s views';
+  end if;
+end $$;
+
+-- A coach opening it is not counted; the coach sees two people, one done.
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-1111-1111-1111-111111111111', false);
+insert into lesson_views (post_id, profile_id)
+values ('c9100000-0000-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111');
+do $$
+declare r record;
+begin
+  select * into r from lesson_view_counts() where post_id = 'c9100000-0000-0000-0000-000000000001';
+  if r.viewers = 2 and r.runners = 1 and r.parents = 1 and r.done = 1
+  then raise notice 'PASS: the coach sees 2 people viewed (1 runner, 1 parent), 1 done, coaches left out';
+  else raise notice 'FAIL: view counts were % viewers, % runners, % parents, % done', r.viewers, r.runners, r.parents, r.done;
+  end if;
+end $$;
+reset role;

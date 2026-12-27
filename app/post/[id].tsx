@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { EmptyState, LoadingState, Screen } from '../../components/Screen';
 import { useAuth } from '../../lib/auth';
+import { isCoach } from '../../lib/types';
 import { formatDate } from '../../lib/format';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { POST_COLUMNS, type Post } from '../../lib/types';
@@ -21,7 +22,7 @@ export default function PostDetail() {
   const styles = useThemedStyles(makeStyles);
 
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const [post, setPost] = useState<Post | null>(null);
   const [done, setDone] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -34,12 +35,27 @@ export default function PostDetail() {
     }
     const [{ data }, { data: completion }] = await Promise.all([
       supabase.from('posts').select(POST_COLUMNS).eq('id', id).maybeSingle(),
-      supabase.from('lesson_completions').select('id').eq('post_id', id).maybeSingle(),
+      // Your own: a parent or coach can also read a runner's completions.
+      supabase
+        .from('lesson_completions')
+        .select('id')
+        .eq('post_id', id)
+        .eq('profile_id', profile?.id ?? '')
+        .maybeSingle(),
     ]);
     setPost((data as Post | null) ?? null);
     setDone(Boolean(completion));
     setLoading(false);
-  }, [id]);
+    // Count this person as having viewed it (0041), once however often they
+    // open it. Coaches looking over a session are not counted.
+    // A query runs only once it is awaited or then'd, so the then is needed.
+    if (data && profile && !isCoach(role)) {
+      void supabase
+        .from('lesson_views')
+        .upsert({ post_id: id, profile_id: profile.id }, { onConflict: 'post_id,profile_id', ignoreDuplicates: true })
+        .then(() => undefined);
+    }
+  }, [id, profile, role]);
 
   useEffect(() => {
     void load();

@@ -10,6 +10,7 @@ import { TextField } from '../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../components/Screen';
 import { useAuth } from '../../../lib/auth';
 import { formatDate } from '../../../lib/format';
+import { lessonCountLine, type LessonCounts } from '../../../lib/lessonCounts';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { AUDIENCE_LABELS, POST_COLUMNS, type Audience, type Post } from '../../../lib/types';
 import { spacing, type, type Palette } from '../../../lib/theme';
@@ -89,6 +90,8 @@ export default function CoachPosts() {
   const [posts, setPosts] = useState<CoachPost[]>([]);
   /** Names for sessions meant for one runner, so the list can say who. */
   const [names, setNames] = useState<Record<string, string>>({});
+  /** How many people viewed and finished each session (0041). */
+  const [counts, setCounts] = useState<Record<string, LessonCounts>>({});
   const [loading, setLoading] = useState(true);
   /** The session being changed in place, if any. */
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -107,6 +110,10 @@ export default function CoachPosts() {
       .limit(50);
     const list = (data as CoachPost[] | null) ?? [];
     setPosts(list);
+    const { data: viewRows } = await supabase.rpc('lesson_view_counts');
+    setCounts(
+      Object.fromEntries(((viewRows as LessonCounts[] | null) ?? []).map((row) => [row.post_id, row]))
+    );
 
     const ids = [...new Set(list.map((post) => post.audience_athlete_id).filter(Boolean))] as string[];
     if (ids.length > 0) {
@@ -252,6 +259,13 @@ export default function CoachPosts() {
                   <Text style={styles.meta}>{formatDate(post.published_at)}</Text>
                 ) : null}
               </View>
+
+              {published ? (
+                <View style={styles.audienceRow}>
+                  <Ionicons name="eye-outline" size={15} color={c.primary} />
+                  <Text style={styles.viewsText}>{lessonCountLine(counts[post.id])}</Text>
+                </View>
+              ) : null}
 
               <View style={styles.rowActions}>
                 <Pressable
@@ -433,6 +447,7 @@ const makeStyles = (c: Palette) =>
   audienceText: { ...type.label, color: c.textMuted },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.sm },
   meta: { ...type.caption, color: c.textFaint },
+  viewsText: { ...type.label, color: c.primary },
   rowActions: {
     flexDirection: 'row',
     gap: spacing.xl,

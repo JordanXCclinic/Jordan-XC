@@ -5,9 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card } from '../../components/Card';
 import { EmptyState, LoadingState, Screen } from '../../components/Screen';
+import { useAuth } from '../../lib/auth';
 import { formatDate } from '../../lib/format';
+import { lessonCountLine, type LessonCounts } from '../../lib/lessonCounts';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
-import { POST_COLUMNS, type Post } from '../../lib/types';
+import { POST_COLUMNS, isCoach, type Post } from '../../lib/types';
 import { radius, spacing, type, type Palette } from '../../lib/theme';
 import { useTheme, useThemedStyles } from '../../lib/appearance';
 import { useReducedMotion } from '../../lib/a11y';
@@ -21,7 +23,11 @@ export default function Learn() {
 
   const styles = useThemedStyles(makeStyles);
 
+  const { profile, role } = useAuth();
+  const staff = isCoach(role);
   const [posts, setPosts] = useState<Post[]>([]);
+  /** For coaches: how many people viewed and finished each session. */
+  const [counts, setCounts] = useState<Record<string, LessonCounts>>({});
   const [done, setDone] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState(ALL);
   const [loading, setLoading] = useState(true);
@@ -40,14 +46,24 @@ export default function Learn() {
       .limit(60);
     setPosts((data as Post[] | null) ?? []);
 
-    const { data: completions } = await supabase
-      .from('lesson_completions')
-      .select('post_id');
-    setDone(
-      new Set(((completions as { post_id: string }[] | null) ?? []).map((row) => row.post_id))
-    );
+    if (staff) {
+      const { data: rows } = await supabase.rpc('lesson_view_counts');
+      const map: Record<string, LessonCounts> = {};
+      for (const row of (rows as LessonCounts[] | null) ?? []) map[row.post_id] = row;
+      setCounts(map);
+      setDone(new Set());
+    } else {
+      // Your own: a parent can also read their runner's completions.
+      const { data: completions } = await supabase
+        .from('lesson_completions')
+        .select('post_id')
+        .eq('profile_id', profile?.id ?? '');
+      setDone(
+        new Set(((completions as { post_id: string }[] | null) ?? []).map((row) => row.post_id))
+      );
+    }
     setLoading(false);
-  }, []);
+  }, [staff, profile?.id]);
 
   useEffect(() => {
     void load();
@@ -67,9 +83,13 @@ export default function Learn() {
     <Screen
       title="Learn"
       subtitle={
-        posts.length > 0
-          ? `${done.size} of ${posts.length} done`
-          : 'Training, nutrition, and racing from the coaches'
+        staff
+          ? posts.length > 0
+            ? `${posts.length} ${posts.length === 1 ? 'session' : 'sessions'} · views from runners and parents`
+            : 'Training, nutrition, and racing from the coaches'
+          : posts.length > 0
+            ? `${done.size} of ${posts.length} done`
+            : 'Training, nutrition, and racing from the coaches'
       }
       onRefresh={load}
     >
@@ -142,6 +162,12 @@ export default function Learn() {
               {post.published_at ? (
                 <Text style={styles.date}>{formatDate(post.published_at)}</Text>
               ) : null}
+              {staff ? (
+                <View style={styles.views}>
+                  <Ionicons name="eye-outline" size={15} color={c.primary} />
+                  <Text style={styles.viewsText}>{lessonCountLine(counts[post.id])}</Text>
+                </View>
+              ) : null}
             </View>
           </Card>
         ))
@@ -176,4 +202,14 @@ const makeStyles = (c: Palette) =>
   title: { ...type.heading, color: c.text },
   summary: { ...type.body, color: c.textMuted },
   date: { ...type.caption, color: c.textFaint, marginTop: spacing.xs },
+  views: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+  },
+  viewsText: { ...type.label, color: c.primary },
 });
