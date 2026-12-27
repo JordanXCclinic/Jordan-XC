@@ -87,6 +87,12 @@ const CLINIC_TIME_ZONE = 'America/Chicago';
  * It deliberately does no audience reasoning of its own. push_recipients()
  * calls the same can_see_audience() the row-level policies use, so a push can
  * never reach someone who could not open the thing it is telling them about.
+ *
+ * Only the database may call it. The app's public key reaches this function
+ * too, and the function sends whatever a webhook payload says, so without the
+ * check below anyone who took that key out of the app could send the whole
+ * clinic an alert of their own. The webhooks send the service key; nothing
+ * else gets past callerIsDatabase().
  */
 
 type Audience = 'everyone' | 'clinic' | 'private' | 'coaches';
@@ -101,6 +107,35 @@ type WebhookPayload = {
 type Recipient = { profile_id: string; push_token: string };
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+
+/** Compares two keys without stopping at the first difference. */
+function sameKey(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let index = 0; index < a.length; index += 1) difference |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  return difference === 0;
+}
+
+/**
+ * Whether the request carries a service key, which only the database webhooks
+ * hold. The usual case is the key this function is given itself. A project
+ * can hold more than one service key, so any other key is put to the
+ * database: push_recipients() is closed to everyone but the service role
+ * (0012, 0013), and asked about a preference nobody has it lists nobody and
+ * changes nothing. The app's public key and a signed-in person's token are
+ * both refused there.
+ */
+async function callerIsDatabase(request: Request, supabaseUrl: string, serviceKey: string): Promise<boolean> {
+  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1];
+  if (!token) return false;
+  if (sameKey(token, serviceKey)) return true;
+  const check = await fetch(`${supabaseUrl}/rest/v1/rpc/push_recipients`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: token, Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ p_audience: 'coaches', p_pref: 'caller_check', p_athlete: null }),
+  }).catch(() => null);
+  return Boolean(check?.ok);
+}
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -297,6 +332,12 @@ Deno.serve(async (request: Request) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!supabaseUrl || !serviceKey) {
     return new Response('Not configured', { status: 500 });
+  }
+
+  // Before anything else, so an outside caller learns nothing about what would
+  // have been sent.
+  if (!(await callerIsDatabase(request, supabaseUrl, serviceKey))) {
+    return new Response('Only the clinic database can send alerts', { status: 401 });
   }
 
   let payload: WebhookPayload;

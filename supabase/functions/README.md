@@ -34,6 +34,15 @@ It resolves who to send to by calling `push_recipients()`, which calls the same
 never reach someone who could not open the thing it is telling them about, and
 the audience rule stays in one place.
 
+### Who can call it
+
+Only the database. The app's public key can reach this function too, and the
+function sends whatever the webhook payload says, so it first checks that the
+request carries a service key and answers anything else with 401. The
+webhooks below already send the service key. A webhook set up without it
+stops sending alerts rather than letting anyone in; never relax the check to
+make one work, because that lets anyone with the app send families an alert.
+
 ### Deploying
 
 ```sh

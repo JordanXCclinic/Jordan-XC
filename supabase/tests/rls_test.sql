@@ -2825,3 +2825,35 @@ exception when insufficient_privilege then
   raise notice 'PASS: only the database timer can send reminders';
 end $$;
 reset role;
+
+-- The notify Edge Function lets a caller through only if push_recipients()
+-- answers them (callerIsDatabase): the app's public key and a signed-in
+-- person must both be refused, and the question it asks must list nobody.
+do $$
+begin
+  if not exists (select 1 from push_recipients('coaches', 'caller_check', null))
+  then raise notice 'PASS: the alert caller check lists nobody';
+  else raise notice 'FAIL: the alert caller check listed push tokens';
+  end if;
+end $$;
+
+set role anon;
+do $$
+begin
+  perform push_recipients('coaches', 'caller_check', null);
+  raise notice 'FAIL: the app''s public key passed the alert caller check';
+exception when insufficient_privilege then
+  raise notice 'PASS: the app''s public key cannot send alerts';
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  perform push_recipients('coaches', 'caller_check', null);
+  raise notice 'FAIL: a signed-in runner passed the alert caller check';
+exception when insufficient_privilege then
+  raise notice 'PASS: a signed-in runner cannot send alerts';
+end $$;
+reset role;
