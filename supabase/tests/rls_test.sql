@@ -2578,3 +2578,99 @@ begin
   end if;
 end $$;
 reset role;
+
+-- 0040: a coach likes a run; the runner and their parent see who did.
+insert into auth.users (id) values
+  ('c9000000-0000-0000-0000-000000000001'),
+  ('c9000000-0000-0000-0000-000000000002'),
+  ('c9000000-0000-0000-0000-000000000003'),
+  ('c9000000-0000-0000-0000-000000000004');
+insert into profiles (id, full_name, role) values
+  ('c9000000-0000-0000-0000-000000000001', 'Liked Runner', 'athlete'),
+  ('c9000000-0000-0000-0000-000000000002', 'Liked Parent', 'parent'),
+  ('c9000000-0000-0000-0000-000000000003', 'Other Runner', 'athlete'),
+  ('c9000000-0000-0000-0000-000000000004', 'Second Coach', 'coach');
+insert into guardian_links (athlete_id, guardian_id)
+values ('c9000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002');
+insert into workout_logs (id, athlete_id, logged_on, distance_miles, duration_seconds)
+values ('c9000000-0000-0000-0000-0000000000aa', 'c9000000-0000-0000-0000-000000000001', '2026-12-20', 5, 2400);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-1111-1111-1111-111111111111', false);
+do $$
+begin
+  insert into run_likes (log_id, coach_id, coach_name)
+  values ('c9000000-0000-0000-0000-0000000000aa', 'aaaaaaaa-1111-1111-1111-111111111111', 'Someone Else');
+  if (select coach_name from run_likes
+       where log_id = 'c9000000-0000-0000-0000-0000000000aa'
+         and coach_id = 'aaaaaaaa-1111-1111-1111-111111111111') = 'Bela Doss'
+  then raise notice 'PASS: a coach likes a run, under their own name whatever the app sends';
+  else raise notice 'FAIL: the like did not carry the coach''s own name';
+  end if;
+exception when others then
+  raise notice 'FAIL: a coach could not like a run (%)', sqlerrm;
+end $$;
+
+do $$
+begin
+  insert into run_likes (log_id, coach_id)
+  values ('c9000000-0000-0000-0000-0000000000aa', 'c9000000-0000-0000-0000-000000000004');
+  raise notice 'FAIL: a coach liked a run in another coach''s name';
+exception when others then
+  raise notice 'PASS: a coach likes only as themselves (%)', sqlerrm;
+end $$;
+
+-- The runner and their parent see it; another runner does not.
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  if (select count(*) from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa') = 1
+  then raise notice 'PASS: the runner sees the coach''s like on their run';
+  else raise notice 'FAIL: the runner cannot see the like';
+  end if;
+end $$;
+
+do $$
+begin
+  insert into run_likes (log_id, coach_id)
+  values ('c9000000-0000-0000-0000-0000000000aa', 'c9000000-0000-0000-0000-000000000001');
+  raise notice 'FAIL: a runner liked their own run';
+exception when others then
+  raise notice 'PASS: only staff can like a run (%)', sqlerrm;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+do $$
+begin
+  if (select count(*) from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa') = 1
+  then raise notice 'PASS: the runner''s parent sees the like';
+  else raise notice 'FAIL: the parent cannot see the like';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  if (select count(*) from run_likes) = 0
+  then raise notice 'PASS: another family sees no likes';
+  else raise notice 'FAIL: another family can see likes on someone else''s run';
+  end if;
+end $$;
+
+-- Another coach cannot take Bela's like back; Bela can.
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000004', false);
+delete from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa';
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-1111-1111-1111-111111111111', false);
+do $$
+begin
+  if (select count(*) from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa') = 1
+  then raise notice 'PASS: a coach cannot remove another coach''s like';
+  else raise notice 'FAIL: another coach removed Bela''s like';
+  end if;
+  delete from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa';
+  if (select count(*) from run_likes where log_id = 'c9000000-0000-0000-0000-0000000000aa') = 0
+  then raise notice 'PASS: a coach takes back their own like';
+  else raise notice 'FAIL: a coach could not take back their like';
+  end if;
+end $$;
+reset role;

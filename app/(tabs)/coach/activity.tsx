@@ -7,10 +7,13 @@ import { Badge } from '../../../components/Badge';
 import { Card } from '../../../components/Card';
 import { EmptyState, LoadingState, Screen } from '../../../components/Screen';
 import { shiftDay, summarizeDay } from '../../../lib/activity';
+import { likedLine } from '../../../lib/likes';
+import { fetchLikes, likeRun, unlikeRun } from '../../../lib/runLikes';
 import { useAuth } from '../../../lib/auth';
 import {
   formatDayHeading,
   formatDuration,
+  formatMileRange,
   formatPace,
   formatRelative,
   formatShortDate,
@@ -19,24 +22,36 @@ import {
   isSameDay,
   localDateKey,
   milesNumber,
+  splitsLabel,
 } from '../../../lib/format';
-import { raceResults, type RaceEvent } from '../../../lib/race';
+import { heatAndHip, raceResults, type RaceEvent } from '../../../lib/race';
 import { round2, runMiles, warmCoolLines } from '../../../lib/mileage';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
-import { WORKOUT_LOG_COLUMNS, isCoach, type WorkoutLog } from '../../../lib/types';
+import { WORKOUT_LOG_COLUMNS, isCoach, type RunLike, type WorkoutLog } from '../../../lib/types';
 import { radius, spacing, type, type Palette } from '../../../lib/theme';
 import { useTheme, useThemedStyles } from '../../../lib/appearance';
 
 /** A hard day, as the roster's week view marks it. */
 const HARD = 8;
 
+/** The plan's workout a run was logged against: what the coach asked for. */
 type EmbeddedWorkout = {
   title: string;
+  description: string | null;
+  distance_miles: number | null;
+  distance_miles_max: number | null;
+  intensity: string | null;
+  split_count: number | null;
+  split_label: string | null;
   split_labels: string[] | null;
   race: boolean;
   meet: string | null;
   race_events: RaceEvent[] | null;
 };
+
+const EMBED =
+  'workouts(title, description, distance_miles, distance_miles_max, intensity, split_count, '
+  + 'split_label, split_labels, race, meet, race_events)';
 
 type Activity = WorkoutLog & {
   created_at: string;
@@ -65,9 +80,12 @@ export default function Activities() {
 
   const styles = useThemedStyles(makeStyles);
 
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const [day, setDay] = useState(() => localDateKey(new Date()));
   const [runs, setRuns] = useState<Activity[]>([]);
+  /** Each run's likes, by run id: a coach's thumbs-up that the runner sees. */
+  const [likes, setLikes] = useState<Record<string, RunLike[]>>({});
+  const [likeError, setLikeError] = useState<string | null>(null);
   const [people, setPeople] = useState<Record<string, Person>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +103,7 @@ export default function Activities() {
 
     const { data, error: loadError } = await supabase
       .from('workout_logs')
-      .select(`${WORKOUT_LOG_COLUMNS}, created_at, workouts(title, split_labels, race, meet, race_events)`)
+      .select(`${WORKOUT_LOG_COLUMNS}, created_at, ${EMBED}`)
       .eq('logged_on', day)
       .order('created_at', { ascending: false })
       .limit(300);
@@ -98,6 +116,8 @@ export default function Activities() {
 
     const rows = (data as Activity[] | null) ?? [];
     setRuns(rows);
+    setLikes(await fetchLikes(rows.map((run) => run.id)));
+    setLikeError(null);
 
     // Runners and any parent who entered a run for them, in one query.
     const ids = [...new Set(rows.flatMap((run) => [run.athlete_id, run.logged_by]).filter(Boolean))] as string[];
@@ -118,6 +138,30 @@ export default function Activities() {
       void load();
     }, [load])
   );
+
+  const me = profile?.id;
+  const likedByMe = (runId: string) => (likes[runId] ?? []).some((like) => like.coach_id === me);
+
+  /** Like or take back a like. Shown at once, and put back if it does not save. */
+  async function toggleLike(runId: string) {
+    if (!me) return;
+    const liked = likedByMe(runId);
+    setLikeError(null);
+    setLikes((all) => ({
+      ...all,
+      [runId]: liked
+        ? (all[runId] ?? []).filter((like) => like.coach_id !== me)
+        : [
+            ...(all[runId] ?? []),
+            { log_id: runId, coach_id: me, coach_name: profile?.full_name ?? '', created_at: new Date().toISOString() },
+          ],
+    }));
+    const failed = liked ? await unlikeRun(runId, me) : await likeRun(runId, me);
+    if (failed) {
+      setLikeError(failed);
+      setLikes(await fetchLikes(runs.map((run) => run.id)));
+    }
+  }
 
   if (!isCoach(role)) {
     return (
@@ -200,6 +244,17 @@ export default function Activities() {
             <SummaryStat label={summary.runners === 1 ? 'Runner' : 'Runners'} value={String(summary.runners)} />
             <SummaryStat label="Miles" value={milesNumber(summary.miles)} />
           </View>
+          {me ? (
+            <Text style={styles.likedSummary}>
+              {(() => {
+                const done = runs.filter((run) => likedByMe(run.id)).length;
+                return done === runs.length
+                  ? `You’ve liked every run${isToday ? ' today' : ''}.`
+                  : `You’ve liked ${done} of ${runs.length}. Tap Like so each runner knows you saw it.`;
+              })()}
+            </Text>
+          ) : null}
+          {likeError ? <Text style={styles.error}>{likeError}</Text> : null}
 
           {runs.map((run) => {
             const person = people[run.athlete_id];
@@ -212,6 +267,10 @@ export default function Activities() {
             const warmCool = warmCoolLines(run);
             const race = workout?.race ?? false;
             const results = race ? raceResults(workout?.race_events, run.race_seconds) : [];
+            const planned = !race && workout ? plannedLine(workout) : null;
+            const runLikes = likes[run.id] ?? [];
+            const mine = likedByMe(run.id);
+            const likedBy = likedLine(runLikes);
             const enteredBy =
               run.logged_by && run.logged_by !== run.athlete_id
                 ? (people[run.logged_by]?.full_name ?? 'a parent')
@@ -253,9 +312,13 @@ export default function Activities() {
 
                 {results.length > 0 ? (
                   <View style={styles.stats}>
-                    {results.map((result, index) => (
-                      <RunStat key={index} label={result.event} value={result.time} />
-                    ))}
+                    {results.map((result, index) => {
+                      const entry = workout?.race_events?.find((e) => e.event === result.event);
+                      const meta = entry ? heatAndHip(entry) : '';
+                      return (
+                        <RunStat key={index} label={meta ? `${result.event} · ${meta}` : result.event} value={result.time} />
+                      );
+                    })}
                   </View>
                 ) : null}
 
@@ -285,7 +348,39 @@ export default function Activities() {
                     <Text style={styles.noteText}>{run.notes}</Text>
                   </View>
                 ) : null}
+                {planned || workout?.description ? (
+                  <View style={styles.planned}>
+                    <Text style={styles.plannedLabel}>PLANNED</Text>
+                    {planned ? <Text style={styles.plannedLine}>{planned}</Text> : null}
+                    {workout?.description ? (
+                      <Text style={styles.plannedText} numberOfLines={4}>
+                        {workout.description}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
                 {enteredBy ? <Text style={styles.by}>Entered by {enteredBy}</Text> : null}
+
+                <View style={styles.actions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: mine }}
+                    accessibilityLabel={mine ? `Take back your like on ${name}’s run` : `Like ${name}’s run`}
+                    hitSlop={6}
+                    onPress={() => void toggleLike(run.id)}
+                    style={({ pressed }) => [styles.like, mine && styles.likeOn, pressed && styles.pressed]}
+                  >
+                    <Ionicons name={mine ? 'thumbs-up' : 'thumbs-up-outline'} size={17} color={mine ? c.textInverse : c.primary} />
+                    <Text style={[styles.likeText, mine && styles.likeTextOn]}>{mine ? 'Liked' : 'Like'}</Text>
+                  </Pressable>
+                  <Text style={styles.likedBy} numberOfLines={2}>
+                    {likedBy ?? ''}
+                  </Text>
+                  <View style={styles.profileLink}>
+                    <Text style={styles.profileLinkText}>View profile</Text>
+                    <Ionicons name="chevron-forward" size={16} color={c.primary} />
+                  </View>
+                </View>
               </Card>
             );
           })}
@@ -293,6 +388,16 @@ export default function Activities() {
       )}
     </Screen>
   );
+}
+
+/** What the coach planned for the day: "6 mi · Hard · 4 × 1200, 3 × 300". */
+function plannedLine(workout: EmbeddedWorkout): string | null {
+  const parts = [
+    formatMileRange(workout.distance_miles, workout.distance_miles_max),
+    workout.intensity,
+    workout.split_count ? splitsLabel(workout) : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 function SummaryStat({ label, value }: { label: string; value: string }) {
@@ -385,4 +490,41 @@ const makeStyles = (c: Palette) =>
     },
     noteText: { ...type.body, color: c.text },
     by: { ...type.caption, color: c.textFaint, marginTop: spacing.sm },
+    likedSummary: { ...type.caption, color: c.textMuted },
+    planned: {
+      marginTop: spacing.md,
+      backgroundColor: c.primaryTint,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      gap: 2,
+    },
+    plannedLabel: { ...type.overline, color: c.primary },
+    plannedLine: { ...type.bodyStrong, color: c.text },
+    plannedText: { ...type.caption, color: c.textMuted },
+    actions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: c.border,
+    },
+    like: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      paddingHorizontal: spacing.md,
+      minHeight: 36,
+      borderRadius: radius.pill,
+      borderWidth: 1.5,
+      borderColor: c.primary,
+    },
+    likeOn: { backgroundColor: c.primary },
+    likeText: { ...type.label, color: c.primary },
+    likeTextOn: { color: c.textInverse },
+    likedBy: { ...type.caption, color: c.textMuted, flex: 1, minWidth: 0 },
+    profileLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    profileLinkText: { ...type.label, color: c.primary },
   });

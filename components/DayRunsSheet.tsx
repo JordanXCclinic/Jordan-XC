@@ -14,6 +14,8 @@ import {
   milesNumber,
   parseLocalDateTime,
 } from '../lib/format';
+import { likedLine } from '../lib/likes';
+import { fetchLikes } from '../lib/runLikes';
 import { round2, runMiles, warmCoolLines } from '../lib/mileage';
 import { WARM_COOL_COLUMNS } from '../lib/types';
 import { raceResults, type RaceEvent } from '../lib/race';
@@ -81,6 +83,8 @@ export function DayRunsSheet({
   const styles = useThemedStyles(makeStyles);
 
   const [runs, setRuns] = useState<WorkoutLogEntry[] | null>(null);
+  /** "Coach Will liked this", by run id. */
+  const [liked, setLiked] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<WorkoutLogEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,7 +101,15 @@ export function DayRunsSheet({
       .eq('logged_on', day)
       .order('created_at');
     setError(loadError?.message ?? null);
-    setRuns(((data as LogRow[] | null) ?? []).map(toEntry));
+    const entries = ((data as LogRow[] | null) ?? []).map(toEntry);
+    const likes = await fetchLikes(entries.map((run) => run.id));
+    const lines: Record<string, string> = {};
+    for (const run of entries) {
+      const line = likedLine(likes[run.id]);
+      if (line) lines[run.id] = line;
+    }
+    setLiked(lines);
+    setRuns(entries);
   }, [athleteId, day]);
 
   // Only on opening: on closing, the last day's runs stay put while the sheet
@@ -165,6 +177,7 @@ export function DayRunsSheet({
                   <RunRow
                     key={run.id}
                     run={run}
+                    likedBy={liked[run.id] ?? null}
                     onPress={canEdit ? () => setEditing(run) : undefined}
                   />
                 ))}
@@ -179,7 +192,16 @@ export function DayRunsSheet({
   );
 }
 
-function RunRow({ run, onPress }: { run: WorkoutLogEntry; onPress?: () => void }) {
+function RunRow({
+  run,
+  likedBy,
+  onPress,
+}: {
+  run: WorkoutLogEntry;
+  /** "Coach Will liked this", or null. */
+  likedBy: string | null;
+  onPress?: () => void;
+}) {
   const c = useTheme();
   const styles = useThemedStyles(makeStyles);
 
@@ -222,6 +244,12 @@ function RunRow({ run, onPress }: { run: WorkoutLogEntry; onPress?: () => void }
           </Text>
         ))}
         {run.notes ? <Text style={styles.rowNotes}>{run.notes}</Text> : null}
+        {likedBy ? (
+          <View style={styles.liked}>
+            <Ionicons name="thumbs-up" size={13} color={c.success} />
+            <Text style={styles.likedText}>{likedBy}</Text>
+          </View>
+        ) : null}
       </View>
       {onPress ? (
         <View style={styles.edit}>
@@ -275,6 +303,8 @@ const makeStyles = (c: Palette) =>
     rowResult: { ...type.body, color: c.text },
     rowResultTime: { ...type.bodyStrong, color: c.danger },
     rowNotes: { ...type.caption, color: c.textMuted, marginTop: spacing.xs },
+    liked: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
+    likedText: { ...type.caption, color: c.success, fontWeight: '700' },
     edit: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingTop: 2 },
     editText: { ...type.label, color: c.primary },
   });

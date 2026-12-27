@@ -18,6 +18,8 @@ import { firstName,
   planDayLabel,
   splitsLabel,
 } from '../../lib/format';
+import { likedLine } from '../../lib/likes';
+import { fetchLikes } from '../../lib/runLikes';
 import { heatAndHip, raceResults } from '../../lib/race';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { currentWeekNumber, planPositionToday, workoutDate } from '../../lib/training';
@@ -26,6 +28,7 @@ import { WARM_COOL_COLUMNS,
   WORKOUT_COLUMNS,
   isAthlete,
   isParent,
+  type RunLike,
   type TrainingPlan,
   type Workout,
 } from '../../lib/types';
@@ -74,6 +77,8 @@ export default function Training() {
   const [paceGroup, setPaceGroup] = useState<number | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [loggedIds, setLoggedIds] = useState<Set<string>>(new Set());
+  /** "Coach Will liked this", per workout, from the likes on its logged runs. */
+  const [likedLines, setLikedLines] = useState<Map<string, string>>(new Map());
   /** Each race's newest logged results, to show on its card and to change. */
   const [raceLogs, setRaceLogs] = useState<Map<string, RaceLog>>(new Map());
   const [week, setWeek] = useState(1);
@@ -137,6 +142,25 @@ export default function Training() {
     setWorkouts((workoutRows as Workout[] | null) ?? []);
     const logs = (logRows as RaceLog[] | null) ?? [];
     setLoggedIds(new Set(logs.map((row) => row.workout_id).filter((id): id is string => Boolean(id))));
+    // A coach's like on any run logged for a workout shows on that workout,
+    // each coach named once however many of its runs they liked.
+    const likes = await fetchLikes(logs.map((row) => row.id));
+    const byWorkout = new Map<string, RunLike[]>();
+    for (const row of logs) {
+      const found = likes[row.id];
+      if (!row.workout_id || !found) continue;
+      const seen = byWorkout.get(row.workout_id) ?? [];
+      for (const like of found) {
+        if (!seen.some((other) => other.coach_id === like.coach_id)) seen.push(like);
+      }
+      byWorkout.set(row.workout_id, seen);
+    }
+    const lines = new Map<string, string>();
+    for (const [workoutId, list] of byWorkout) {
+      const line = likedLine(list);
+      if (line) lines.set(workoutId, line);
+    }
+    setLikedLines(lines);
     // A race's newest results, to show on its card and to open for changing.
     const latest = new Map<string, RaceLog>();
     for (const row of logs) {
@@ -345,6 +369,13 @@ export default function Training() {
                     <Text style={styles.body}>{workout.description}</Text>
                   ) : null}
 
+                  {likedLines.get(workout.id) ? (
+                    <View style={styles.liked}>
+                      <Ionicons name="thumbs-up" size={15} color={c.success} />
+                      <Text style={styles.likedText}>{likedLines.get(workout.id)}</Text>
+                    </View>
+                  ) : null}
+
                   {/* A rest day has nothing to log. */}
                   {canLog && !workout.rest ? (
                     <Pressable
@@ -478,4 +509,6 @@ const makeStyles = (c: Palette) =>
   resultsHead: { ...type.overline, color: c.textFaint },
   result: { ...type.body, color: c.text },
   resultTime: { ...type.bodyStrong, color: c.danger },
+  liked: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm },
+  likedText: { ...type.caption, color: c.success, fontWeight: '700' },
 });

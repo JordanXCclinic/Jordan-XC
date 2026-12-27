@@ -221,6 +221,19 @@ export type WorkoutLog = {
 /** The warm-up and cool-down columns, for queries that read a log's miles. */
 export const WARM_COOL_COLUMNS = 'warmup_miles, warmup_seconds, cooldown_miles, cooldown_seconds';
 
+/**
+ * A coach's thumbs-up on a logged run (0040). coach_name is copied in when the
+ * like is made, because runners cannot read staff profiles.
+ */
+export type RunLike = {
+  log_id: string;
+  coach_id: string;
+  coach_name: string;
+  created_at: string;
+};
+
+export const RUN_LIKE_COLUMNS = 'log_id, coach_id, coach_name, created_at';
+
 export const WORKOUT_LOG_COLUMNS =
   'id, athlete_id, workout_id, logged_on, distance_miles, duration_seconds, effort, notes, '
   + `logged_by, split_seconds, race_seconds, ${WARM_COOL_COLUMNS}`;
