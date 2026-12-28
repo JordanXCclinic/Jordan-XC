@@ -12,11 +12,9 @@ count up as you scroll. The site footer is Squarespace's own and stays as it is.
 
 It has no scripts, so it pastes in like the other pages and shows the same in
 the editor as on the live site. Photos load from the site's own Squarespace
-image library, so they stay where they are. The one exception is the practice
-photo behind the results section: it loads from `/s/jx-results-bg.jpg`, a file
-uploaded once through the link editor (any text, link icon, **File**, upload,
-then close without saving the link). Without it the section shows its plain
-light background.
+image library, so they stay where they are. To use a new photo, upload it to
+the **Asset Library**, right-click it, **Copy Image Address**, and put the part
+after the site's id (`<id>/<name>`) into `build.py`, as the others are.
 
 ### Putting it on the site
 

@@ -87,6 +87,8 @@ sections = (sections
                                       'Brody Ahlemeyer', coach_sizes, (300, 500, 750), 500))
     .replace('{{PHOTO_GROUP}}', photo('b6464747-38bd-4142-b535-388a31f98552/IMG_3778.JPEG', 4272, 2848,
                                       '', '100vw', (1000, 1500, 2500), 1500))
+    .replace('{{PHOTO_RESULTS}}', photo('bc517598-21fb-453c-85c5-66fd35dd7b76/jx-results-bg.jpg', 1600, 1067,
+                                        '', '100vw', (750, 1000, 1500), 1500))
     .replace('{{IMG}}', IMG)
     .replace('{{ARROW_BTN}}', ARROW_BTN)
     .replace('{{ARROW}}', ARROW))
