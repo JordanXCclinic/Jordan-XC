@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { Redirect, Tabs } from 'expo-router';
-import { StyleSheet, type ColorValue } from 'react-native';
+import { Platform, StyleSheet, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullScreenLoader } from '../../components/Screen';
+import { TabGlide } from '../../components/TabGlide';
 import { useAuth } from '../../lib/auth';
 import { useAutoNotifications } from '../../lib/useAutoNotifications';
 import { isAthlete, isCoach } from '../../lib/types';
@@ -42,9 +44,19 @@ export default function TabsLayout() {
   if (!onboarded) return <Redirect href="/profile-setup" />;
 
   const staff = isCoach(role);
+  // The tabs the bar shows, in its order, for the pill behind the open one.
+  const shown = staff
+    ? (['index', 'schedule', 'learn', 'coach', 'profile'] as const)
+    : (['index', 'schedule', 'training', 'learn', 'profile'] as const);
 
   return (
     <Tabs
+      // The same light tick as the switches inside the screens.
+      screenListeners={{
+        tabPress: () => {
+          if (Platform.OS !== 'web') void Haptics.selectionAsync();
+        },
+      }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: c.primary,
@@ -52,6 +64,10 @@ export default function TabsLayout() {
         tabBarStyle: [styles.bar, { height: TAB_BAR_HEIGHT + insets.bottom }],
         tabBarLabelStyle: styles.label,
         tabBarItemStyle: styles.item,
+        tabBarBackground: () => <TabGlide tabs={shown} />,
+        // Labels under icons on every screen size, tablets and the web too,
+        // so the pill always has the same shape to sit behind.
+        tabBarLabelPosition: 'below-icon',
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home') }} />
