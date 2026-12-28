@@ -165,6 +165,19 @@ export type MeetingSlot = {
 export const MEETING_SLOT_COLUMNS =
   'id, starts_at, duration_minutes, mode, location, notes, booked_for, booked_by, booked_at, topic, set_by_coach, done_at';
 
+/** A family asking for a time when none of the open ones work (0043). Only staff and that family see it. */
+export type MeetingRequest = {
+  id: string;
+  athlete_id: string;
+  requested_by: string | null;
+  message: string;
+  created_at: string;
+  handled_at: string | null;
+  handled_by: string | null;
+};
+
+export const MEETING_REQUEST_COLUMNS = 'id, athlete_id, requested_by, message, created_at, handled_at, handled_by';
+
 export type Photo = {
   id: string;
   storage_path: string;

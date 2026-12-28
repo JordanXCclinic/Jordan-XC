@@ -11,7 +11,7 @@ import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../compon
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { SharedEditor, SharedList, type EditorItem } from '../../../components/SharedItems';
 import { useAuth } from '../../../lib/auth';
-import { firstName, formatDayHeading, formatTime } from '../../../lib/format';
+import { firstName, formatDayHeading, formatRelative, formatTime } from '../../../lib/format';
 import {
   addShared,
   fetchShared,
@@ -22,8 +22,10 @@ import {
 } from '../../../lib/meetingFiles';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { MEETING_MODE_LABELS,
+  MEETING_REQUEST_COLUMNS,
   MEETING_SLOT_COLUMNS,
   type MeetingMode,
+  type MeetingRequest,
   type MeetingSlot,
 } from '../../../lib/types';
 import { spacing, type, type Palette } from '../../../lib/theme';
@@ -109,6 +111,8 @@ export default function CoachMeetings() {
   const [callRemoved, setCallRemoved] = useState<MeetingAttachment[]>([]);
   const [openItems, setOpenItems] = useState<Draft[]>([]);
   const [checkError, setCheckError] = useState<string | null>(null);
+  /** Families asking for a time when none of the open ones worked (0043). */
+  const [requests, setRequests] = useState<MeetingRequest[]>([]);
 
   // A call already arranged with a family, usually by text.
   const [runnerId, setRunnerId] = useState<string | null>(null);
@@ -139,7 +143,7 @@ export default function CoachMeetings() {
     }
     setLoading(true);
 
-    const [{ data }, { data: people }] = await Promise.all([
+    const [{ data }, { data: people }, { data: asked }] = await Promise.all([
       // A meeting stays on the list until it is checked off, so this reaches
       // back a month for ones that went by unchecked.
       supabase
@@ -153,18 +157,33 @@ export default function CoachMeetings() {
         .select('id, full_name, role')
         .in('role', ['athlete', 'private_client'])
         .order('full_name', { ascending: true }),
+      supabase
+        .from('meeting_requests')
+        .select(MEETING_REQUEST_COLUMNS)
+        .is('handled_at', null)
+        .order('created_at', { ascending: true })
+        .limit(50),
     ]);
 
     const rows = (data as MeetingSlot[] | null) ?? [];
     const everyone = (people as Runner[] | null) ?? [];
+    const waiting = (asked as MeetingRequest[] | null) ?? [];
     setSlots(rows);
+    setRequests(waiting);
     setShared(await fetchShared(rows.map((slot) => slot.id)));
     setRunners(everyone);
 
     // Runners are already loaded, so who booked what needs no query of its own.
     const map: Record<string, string> = {};
     for (const person of everyone) map[person.id] = person.full_name;
-    const missing = [...new Set(rows.map((slot) => slot.booked_for).filter((id) => id && !map[id]))] as string[];
+    const missing = [
+      ...new Set(
+        [
+          ...rows.map((slot) => slot.booked_for),
+          ...waiting.flatMap((request) => [request.athlete_id, request.requested_by]),
+        ].filter((id) => id && !map[id])
+      ),
+    ] as string[];
     if (missing.length > 0) {
       const { data: others } = await supabase.from('profiles').select('id, full_name').in('id', missing);
       for (const person of (others as { id: string; full_name: string }[] | null) ?? []) {
@@ -234,6 +253,32 @@ export default function CoachMeetings() {
     const problem = await removeShared(item);
     if (!problem) await refreshShared(slotId);
     return problem;
+  }
+
+  /** Starts a call for the runner who asked, with the form scrolled into view. */
+  function setUpFromRequest(request: MeetingRequest) {
+    const runner = runners.find((person) => person.id === request.athlete_id);
+    resetCall();
+    setForm('call');
+    setRunnerId(request.athlete_id);
+    if (runner && runner.role !== 'private_client') setShowClinic(true);
+    setCallNote('');
+    setCallDone(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
+  /** Ticks a request off. It leaves the list first; a failure puts it back. */
+  async function markHandled(request: MeetingRequest) {
+    setCheckError(null);
+    setRequests((all) => all.filter((r) => r.id !== request.id));
+    const { error: rpcError } = await supabase.rpc('set_meeting_request_handled', {
+      p_request: request.id,
+      p_handled: true,
+    });
+    if (rpcError) {
+      setRequests((all) => [...all, request].sort((a, b) => a.created_at.localeCompare(b.created_at)));
+      setCheckError(`That did not save. ${rpcError.message}`);
+    }
   }
 
   function startEditing(slot: MeetingSlot) {
@@ -438,6 +483,51 @@ export default function CoachMeetings() {
       avoidKeyboard
       scrollRef={scrollRef}
     >
+      {requests.length > 0 ? (
+        <>
+          <SectionHeader title={`Asked for a time (${requests.length})`} />
+          {requests.map((request) => {
+            const runner = names[request.athlete_id] ?? 'A runner';
+            const asker =
+              request.requested_by && request.requested_by !== request.athlete_id
+                ? names[request.requested_by]
+                : null;
+            return (
+              <Card key={request.id} accent="primary">
+                <View style={styles.head}>
+                  <View style={styles.headText}>
+                    <Text style={styles.day}>Asked {formatRelative(request.created_at)}</Text>
+                    <Text style={styles.requestName}>{runner}</Text>
+                  </View>
+                  <Ionicons name="hand-left-outline" size={20} color={c.warning} />
+                </View>
+                {asker ? <Text style={styles.cardHint}>From {asker}</Text> : null}
+                <Text style={styles.requestText}>&ldquo;{request.message}&rdquo;</Text>
+                <View style={styles.rowActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setUpFromRequest(request)}
+                    style={({ pressed }) => [styles.rowAction, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="call-outline" size={16} color={c.primary} />
+                    <Text style={styles.editText}>Set up a call</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Mark ${firstName(runner)}'s request handled`}
+                    onPress={() => void markHandled(request)}
+                    style={({ pressed }) => [styles.rowAction, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="checkmark-done" size={16} color={c.primary} />
+                    <Text style={styles.editText}>Mark handled</Text>
+                  </Pressable>
+                </View>
+              </Card>
+            );
+          })}
+        </>
+      ) : null}
+
       <SegmentedControl options={FORMS} value={form} onChange={setForm} />
 
       {form === 'call' ? (
@@ -749,6 +839,8 @@ const makeStyles = (c: Palette) =>
   },
   doneWhen: { ...type.bodyStrong, color: c.textMuted, textDecorationLine: 'line-through' },
   cardTitle: { ...type.heading, color: c.text },
+  requestName: { ...type.heading, color: c.text, marginTop: 2 },
+  requestText: { ...type.body, color: c.text, fontStyle: 'italic', marginTop: spacing.sm },
   cardHint: { ...type.caption, color: c.textMuted, marginTop: spacing.xs, lineHeight: 18 },
   fields: { gap: spacing.lg, marginTop: spacing.lg },
   link: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: -spacing.sm },

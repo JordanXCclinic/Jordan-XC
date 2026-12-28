@@ -2857,3 +2857,220 @@ exception when insufficient_privilege then
   raise notice 'PASS: a signed-in runner cannot send alerts';
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- 0043: meeting alerts, reminders, changing a time, and asking for one.
+-- Liked Runner (01) and Liked Parent (02) are one family; Other Runner (03)
+-- is not theirs. Bela and Second Coach (04) open the times.
+-- ---------------------------------------------------------------------------
+update profiles set push_token = 'ExponentPushToken[bela]' where id = 'aaaaaaaa-1111-1111-1111-111111111111';
+update profiles set push_token = 'ExponentPushToken[coach2]' where id = 'c9000000-0000-0000-0000-000000000004';
+insert into meeting_slots (id, starts_at, duration_minutes, mode, location, created_by) values
+  ('c9300000-0000-0000-0000-000000000001', now() + interval '1 day', 30, 'in_person', 'Veterans Park', 'aaaaaaaa-1111-1111-1111-111111111111'),
+  ('c9300000-0000-0000-0000-000000000002', now() + interval '2 days', 30, 'phone', null, 'aaaaaaaa-1111-1111-1111-111111111111'),
+  ('c9300000-0000-0000-0000-000000000003', now() + interval '3 days', 30, 'video', null, 'c9000000-0000-0000-0000-000000000004');
+-- Booked a day ago, starting in 45 minutes: due a reminder. Booked just now,
+-- starting in 30: not, since the confirmation has only just gone out.
+insert into meeting_slots (id, starts_at, duration_minutes, mode, created_by, booked_for, booked_by, booked_at) values
+  ('c9300000-0000-0000-0000-000000000004', now() + interval '45 minutes', 30, 'phone', 'aaaaaaaa-1111-1111-1111-111111111111',
+   'c9000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', now() - interval '1 day'),
+  ('c9300000-0000-0000-0000-000000000005', now() + interval '30 minutes', 30, 'phone', 'aaaaaaaa-1111-1111-1111-111111111111',
+   'c9000000-0000-0000-0000-000000000003', 'c9000000-0000-0000-0000-000000000003', now());
+
+-- The parent books the first time for their runner.
+delete from push_outbox;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+select book_meeting_slot('c9300000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', 'Race plan') is not null as booked;
+reset role;
+
+do $$
+declare v jsonb;
+begin
+  select jsonb_agg(m) into v from (select jsonb_array_elements(messages) m from push_outbox) x;
+  if v @> '[{"to": "ExponentPushToken[bela]", "title": "New booking: Liked Runner"}]'
+     and exists (select 1 from jsonb_array_elements(v) m where m->>'to' = 'ExponentPushToken[bela]'
+                  and m->>'body' like '% at %· In person at Veterans Park. Topic: Race plan')
+  then raise notice 'PASS: the coach who opened a time is told when a family books it';
+  else raise notice 'FAIL: no booking alert for the coach: %', v;
+  end if;
+  if exists (select 1 from jsonb_array_elements(v) m where m->>'to' = 'ExponentPushToken[runner]' and m->>'body' like 'Your meeting is %')
+     and exists (select 1 from jsonb_array_elements(v) m where m->>'to' = 'ExponentPushToken[parent]' and m->>'body' like 'Liked''s meeting is %')
+     and not exists (select 1 from jsonb_array_elements(v) m where m->>'to' = 'ExponentPushToken[coach2]')
+  then raise notice 'PASS: the runner and their parent get a booking confirmation, and no other coach is told';
+  else raise notice 'FAIL: wrong booking confirmations: %', v;
+  end if;
+end $$;
+
+-- Another family cannot move it.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  perform move_meeting_booking('c9300000-0000-0000-0000-000000000001', 'c9300000-0000-0000-0000-000000000002');
+  raise notice 'FAIL: another family moved someone else''s meeting';
+exception when others then
+  raise notice 'PASS: another family cannot move someone else''s meeting';
+end $$;
+
+-- The parent moves it to Second Coach's time.
+reset role;
+delete from push_outbox;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+select (move_meeting_booking('c9300000-0000-0000-0000-000000000001', 'c9300000-0000-0000-0000-000000000003')).topic as moved_topic;
+reset role;
+
+do $$
+declare v jsonb;
+begin
+  if (select booked_for from meeting_slots where id = 'c9300000-0000-0000-0000-000000000001') is null
+     and (select booked_for = 'c9000000-0000-0000-0000-000000000001' and topic = 'Race plan'
+            from meeting_slots where id = 'c9300000-0000-0000-0000-000000000003')
+  then raise notice 'PASS: changing the time takes the new one and frees the old one, keeping the topic';
+  else raise notice 'FAIL: changing the time left the bookings wrong';
+  end if;
+  select jsonb_agg(m) into v from (select jsonb_array_elements(messages) m from push_outbox) x;
+  if v @> '[{"to": "ExponentPushToken[coach2]", "title": "Meeting moved: Liked Runner"}]'
+     and v @> '[{"to": "ExponentPushToken[bela]", "title": "Cancelled: Liked Runner"}]'
+     and v @> '[{"to": "ExponentPushToken[parent]", "title": "Meeting moved"}]'
+  then raise notice 'PASS: both coaches and the family hear about a changed time';
+  else raise notice 'FAIL: wrong alerts for a changed time: %', v;
+  end if;
+end $$;
+
+-- A time someone else holds cannot be moved into, and nothing changes.
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+select book_meeting_slot('c9300000-0000-0000-0000-000000000002', 'c9000000-0000-0000-0000-000000000005', null) is not null as booked_for_mo;
+do $$
+begin
+  perform move_meeting_booking('c9300000-0000-0000-0000-000000000003', 'c9300000-0000-0000-0000-000000000002');
+  raise notice 'FAIL: a booking was moved onto a taken time';
+exception when others then
+  raise notice 'PASS: a booking cannot move onto a taken time (%)', sqlerrm;
+end $$;
+-- The parent cancels; Second Coach is told.
+reset role;
+delete from push_outbox;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+select cancel_meeting_booking('c9300000-0000-0000-0000-000000000003') is not null as cancelled;
+reset role;
+
+do $$
+begin
+  if (select booked_for from meeting_slots where id = 'c9300000-0000-0000-0000-000000000002') = 'c9000000-0000-0000-0000-000000000005'
+     and exists (select 1 from push_outbox
+                  where messages @> '[{"to": "ExponentPushToken[coach2]", "title": "Cancelled: Liked Runner"}]')
+  then raise notice 'PASS: a family cancelling tells the coach, and a failed move changes nothing';
+  else raise notice 'FAIL: cancel alert missing or a failed move changed a booking';
+  end if;
+end $$;
+
+-- The hour-before reminder.
+do $$
+declare v jsonb;
+begin
+  v := queue_meeting_reminders(now());
+  if exists (select 1 from jsonb_array_elements(v) m
+              where m->>'to' = 'ExponentPushToken[runner]' and m->>'title' like 'Meeting with Coach at %')
+     and exists (select 1 from jsonb_array_elements(v) m
+                  where m->>'to' = 'ExponentPushToken[parent]' and m->>'title' like 'Liked''s meeting with Coach at %')
+     and (select reminded_at is not null from meeting_slots where id = 'c9300000-0000-0000-0000-000000000004')
+     and (select reminded_at is null from meeting_slots where id = 'c9300000-0000-0000-0000-000000000005')
+  then raise notice 'PASS: families are reminded about an hour ahead, but not about a time they just booked';
+  else raise notice 'FAIL: wrong reminders: %', v;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(queue_meeting_reminders(now())) m
+                  where m->>'to' = 'ExponentPushToken[runner]')
+  then raise notice 'PASS: a meeting is reminded about once';
+  else raise notice 'FAIL: a meeting was reminded about twice';
+  end if;
+  update meeting_slots set starts_at = starts_at + interval '5 minutes' where id = 'c9300000-0000-0000-0000-000000000004';
+  if (select reminded_at is null from meeting_slots where id = 'c9300000-0000-0000-0000-000000000004')
+  then raise notice 'PASS: moving a meeting''s time earns it a fresh reminder';
+  else raise notice 'FAIL: a moved meeting kept its old reminder';
+  end if;
+end $$;
+
+-- Asking for a time.
+delete from push_outbox;
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+select (request_meeting_time('c9000000-0000-0000-0000-000000000001', '  Weekday evenings after 6  ')).message as asked;
+reset role;
+
+do $$
+begin
+  if (select messages @> '[{"to": "ExponentPushToken[bela]", "title": "Meeting request: Liked Runner"}]'
+             and messages @> '[{"to": "ExponentPushToken[coach2]"}]'
+             and not messages @> '[{"to": "ExponentPushToken[parent]"}]'
+        from push_outbox)
+  then raise notice 'PASS: a request for a time goes to the coaches and nobody else';
+  else raise notice 'FAIL: wrong alerts for a request: %', (select messages from push_outbox);
+  end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  if (select count(*) from meeting_requests where athlete_id = 'c9000000-0000-0000-0000-000000000001') = 0
+  then raise notice 'PASS: another family cannot see a request';
+  else raise notice 'FAIL: another family saw someone else''s request';
+  end if;
+  perform request_meeting_time('c9000000-0000-0000-0000-000000000001', 'Any time');
+  raise notice 'FAIL: someone asked for a time for another family''s runner';
+exception when others then
+  raise notice 'PASS: nobody can ask for a time for another family''s runner';
+end $$;
+do $$
+begin
+  insert into meeting_requests (athlete_id, requested_by, message)
+  values ('c9000000-0000-0000-0000-000000000003', 'c9000000-0000-0000-0000-000000000003', 'Direct');
+  raise notice 'FAIL: the app wrote a request directly';
+exception when others then
+  raise notice 'PASS: requests are only written through request_meeting_time()';
+end $$;
+do $$
+begin
+  perform push_send('[{"to": "ExponentPushToken[anyone]", "title": "Fake"}]');
+  raise notice 'FAIL: the app could send a push itself';
+exception when insufficient_privilege then
+  raise notice 'PASS: the app cannot send pushes itself';
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000002', false);
+do $$
+declare v_id uuid;
+begin
+  perform request_meeting_time('c9000000-0000-0000-0000-000000000001', 'Saturday morning');
+  perform request_meeting_time('c9000000-0000-0000-0000-000000000001', 'Sunday afternoon');
+  begin
+    perform request_meeting_time('c9000000-0000-0000-0000-000000000001', 'One more');
+    raise notice 'FAIL: a family could ask more than three times a day';
+  exception when others then
+    raise notice 'PASS: a family can ask at most three times a day';
+  end;
+  select id into v_id from meeting_requests limit 1;
+  begin
+    perform set_meeting_request_handled(v_id, true);
+    raise notice 'FAIL: a parent ticked off a request';
+  exception when others then
+    raise notice 'PASS: only coaches tick off requests';
+  end;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000004', false);
+do $$
+declare v_id uuid;
+begin
+  select id into v_id from meeting_requests order by created_at limit 1;
+  if (set_meeting_request_handled(v_id, true)).handled_by = 'c9000000-0000-0000-0000-000000000004'
+     and (select count(*) from meeting_requests) = 3
+  then raise notice 'PASS: a coach sees every request and can tick one off';
+  else raise notice 'FAIL: a coach could not see or tick off requests';
+  end if;
+end $$;
+reset role;

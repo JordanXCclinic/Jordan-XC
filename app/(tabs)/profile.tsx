@@ -16,6 +16,7 @@ import { useAthlete } from '../../lib/athlete';
 import { useAuth } from '../../lib/auth';
 import { firstName, roleLabel } from '../../lib/format';
 import { isAthlete, isCoach, isParent } from '../../lib/types';
+import { useMeetingHint } from '../../lib/useMeetingHint';
 import { spacing, type, type Palette } from '../../lib/theme';
 import { CLINIC_URL } from '../sign-in';
 import { useTheme, useThemedStyles } from '../../lib/appearance';
@@ -37,6 +38,8 @@ export default function ProfileTab() {
       void refresh();
     }, [refresh])
   );
+
+  const meetingHint = useMeetingHint(isAthlete(role) ? profile?.id : activeAthleteId, mileageKey);
 
   if (!profile) return null;
 
@@ -158,7 +161,7 @@ export default function ProfileTab() {
       <ListRow
         icon="chatbubbles-outline"
         title="Meet with Coach"
-        subtitle="Book a one-on-one time"
+        subtitle={meetingHint ?? 'Book a one-on-one time'}
         onPress={() => router.push('/meetings')}
       />
       <ListRow

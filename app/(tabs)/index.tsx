@@ -22,6 +22,7 @@ import { planPositionToday } from '../../lib/training';
 import { heatAndHip } from '../../lib/race';
 import { meetingUnderway, nextMeeting } from '../../lib/meetings';
 import { fetchShared, type MeetingAttachment } from '../../lib/meetingFiles';
+import { useMeetingHint } from '../../lib/useMeetingHint';
 import { SharedList } from '../../components/SharedItems';
 import { openDirections } from '../../lib/maps';
 import { ANNOUNCEMENT_COLUMNS,
@@ -54,6 +55,8 @@ export default function Home() {
   /** Links and PDFs the coach shared with that call. */
   const [callShared, setCallShared] = useState<MeetingAttachment[]>([]);
   const scrollRef = useRef<ScrollView>(null);
+  const [hintKey, setHintKey] = useState(0);
+  const meetingHint = useMeetingHint(activeAthleteId, hintKey);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) return;
@@ -158,7 +161,10 @@ export default function Home() {
             ? 'Here is what is next'
             : 'Here is what is next for your athlete'
       }
-      onRefresh={load}
+      onRefresh={async () => {
+        setHintKey((key) => key + 1);
+        await load();
+      }}
       headerRight={<Logo size={46} />}
       scrollRef={scrollRef}
       avoidKeyboard={isCoach(role)}
@@ -225,6 +231,7 @@ export default function Home() {
         <QuickAction
           icon="chatbubbles"
           label="Meet with Coach"
+          hint={meetingHint}
           onPress={() => router.push('/meetings')}
         />
         <QuickAction icon="images" label="Clinic photos" onPress={() => router.push('/photos')} />
@@ -376,10 +383,13 @@ function CallCard({ slot, shared }: { slot: MeetingSlot; shared: MeetingAttachme
 function QuickAction({
   icon,
   label,
+  hint,
   onPress,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
+  /** A short second line, such as "3 open times". */
+  hint?: string | null;
   onPress: () => void;
 }) {
 
@@ -390,14 +400,21 @@ function QuickAction({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={hint ? `${label}, ${hint}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.quick, pressed && styles.quickPressed]}
     >
       <View style={styles.quickIcon}>
         <Ionicons name={icon} size={20} color={c.primary} />
       </View>
-      <Text style={styles.quickLabel}>{label}</Text>
+      <View style={styles.quickText}>
+        <Text style={styles.quickLabel}>{label}</Text>
+        {hint ? (
+          <Text style={styles.quickHint} numberOfLines={1}>
+            {hint}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -508,7 +525,9 @@ const makeStyles = (c: Palette) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
+  quickText: { alignItems: 'center', gap: 2 },
   quickLabel: { ...type.label, color: c.text, textAlign: 'center' },
+  quickHint: { ...type.caption, color: c.primary, textAlign: 'center' },
   pinRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
   pinLabel: { ...type.overline, color: c.accent },
   announcementHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },

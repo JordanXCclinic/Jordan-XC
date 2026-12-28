@@ -32,7 +32,7 @@ export const PREF_LABELS: Record<keyof NotificationPrefs, { title: string; hint:
   practices: { title: 'Schedule changes', hint: 'When a practice is added or moved.' },
   workouts: { title: 'New workouts', hint: 'When a coach posts training for you.' },
   learn: { title: 'Learn sessions', hint: 'New articles and videos from the coaches.' },
-  meetings: { title: 'Meetings', hint: 'Confirmations and reminders for one-on-one times.' },
+  meetings: { title: 'Meetings', hint: 'New open times, bookings, changes, and a reminder an hour before.' },
   reminders: {
     title: 'Log reminders',
     hint: 'At 7 PM if today’s workout or race isn’t logged yet.',

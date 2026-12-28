@@ -113,4 +113,10 @@ one time per event in `workout_logs.race_seconds`. An
 **announcement** is time-sensitive clinic news; a **post** is evergreen
 educational content (the Learn tab). A **meeting slot** is a time the coach has
 opened for a one-on-one; a family claims one through `book_meeting_slot()`,
-which locks the row so two families cannot take the same time.
+which locks the row so two families cannot take the same time, and moves it with
+`move_meeting_booking()`, which takes the new time and frees the old one together.
+A family that finds no time that works asks for one with `request_meeting_time()`;
+only staff and that family see a **meeting request**, so it is not user-generated
+content. Booking, moving, cancelling and asking alert the coach, and families get a
+confirmation and an hour-before reminder; these go out from the database through
+`push_send()`, which is revoked from the app.
