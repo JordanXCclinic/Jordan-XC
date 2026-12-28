@@ -104,7 +104,7 @@ without building that first.
   editing an applied migration.
 - Run `npm run typecheck` before committing.
 - `website/` holds paste-in code for the Squarespace site (jordanxcclinic.com), not
-  app code. Edit `website/hero-src/` and rebuild with its `build.py`.
+  app code. Edit `website/home-src/` and rebuild with its `build.py`.
 
 ## Vocabulary
 

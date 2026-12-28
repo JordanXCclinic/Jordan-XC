@@ -2,46 +2,55 @@
 
 Code for the Squarespace site. Nothing here is part of the app.
 
-## Homepage 3D hero — `home-hero.html`
+## Homepage — `home-page.html`
 
-The top of the homepage: the three-runner logo as a solid 3D piece under
-studio lights, the headline, both buttons, and the three numbers. The runners
-slide in when the page opens and pull apart as you scroll.
+The whole homepage as one Code block: the 3D three-runner logo under studio
+lights at the top, then What's Included, results by summer with the Bham Family
+feature, the coaches, parent reviews, the mission quote over the practice photo,
+and a last call to register. Sections slide in and the chart bars and numbers
+count up as you scroll. The site footer is Squarespace's own and stays as it is.
 
-It has no scripts, so it pastes into a Code block like the other pages and
-shows the same in the editor as on the live site. The 3D is stacks of thin
-slices of the logo, turned in 3D by the browser itself.
+It has no scripts, so it pastes in like the other pages and shows the same in
+the editor as on the live site. Photos load from the site's own Squarespace
+image library, so they stay where they are.
 
 ### Putting it on the site
 
-1. In Squarespace, open **Pages → Home** and click **Edit**.
-2. Add a blank section at the very top, then **Add Block** → **Code**
-   (or use the Code block already there).
-3. Delete everything in the block and paste in all of `home-hero.html`.
-   The block's size doesn't matter: the hero fills the whole section.
-4. Click the section's pencil (**Edit Section**) → **Colors** and pick the
-   **Black** theme, the same one the current top section uses. The header
-   takes its text colour from the top section, so this keeps the menu white.
-5. Click **Save**, then check jordanxcclinic.com in a private window. While
-   you're editing, clicking a button selects the block instead of opening it.
-6. Once you're happy with it, delete the old top section ("Turn Your Athlete
-   Into a Faster, More Confident Runner").
+Try it on the test-home page first:
 
-To change the words or numbers, edit them in the code block itself. They're
-plain text between the tags, e.g. `<dd>125+</dd>`.
+1. Open **Pages → test-home → Edit**, click the code block, then the pencil.
+   Delete everything in it and paste in all of `home-page.html`. The block's
+   size doesn't matter: the page fills the whole section.
+2. Click the section's pencil (**Edit Section**) → **Colors** → **Black**, so
+   the menu at the top is white.
+3. **Save**, then open jordanxcclinic.com/test-home in a private window. While
+   you're editing, clicking a link selects the block instead of opening it.
+
+Then make it the homepage:
+
+1. Back it up: in **Pages**, hover **Home**, click the gear, then **Duplicate**.
+2. Open **Home → Edit**. Delete every section below the top one.
+3. In the top section, delete the old logo, words and Register button. Keep the
+   code block that shows "Embedded scripts": that's the private-coaching pop-up.
+4. **Add Block → Code**, paste the code, and **Save**.
+
+To change words, edit them in the code block: they're plain text between the
+tags. Numbers that count up have the number twice, e.g.
+`<span class="jx-num" style="--to:125">125</span>`: change both.
 
 ### How it behaves
 
-- The scroll effect uses a newer browser feature (Chrome, Edge and recent
-  Safari). Other browsers show everything else and skip that part.
-- If a visitor's phone or computer is set to reduce motion, the logo sits
-  still and nothing slides in.
-- The site header is see-through and sits over the top section. The hero
+- The scroll effects use a newer browser feature (Chrome, Edge and recent
+  Safari). Other browsers show everything else and skip those parts.
+- If a visitor's phone or computer is set to reduce motion, nothing moves.
+- The site header is see-through and sits over the top section. The page
   leaves room for it, sized from the header settings (56px logo with 1.5vw
   padding on computers, 32px logo with 6vw on phones). If those settings
   change, change `--jx-head` in the code to match.
 
 ### Editing the source
 
-`hero-src/hero.template.html` is the real source. After changing it, run
-`python3 website/hero-src/build.py` to rebuild `home-hero.html`.
+`home-src/` is the real source: `home.template.html` (the hero and the page
+shell), `page.css` (the sections' styles) and `sections.html` (their words).
+The results chart's numbers are in `RESULTS` in `build.py`. After changing any
+of them, run `python3 website/home-src/build.py` to rebuild `home-page.html`.

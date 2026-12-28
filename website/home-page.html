@@ -1,0 +1,517 @@
+<!-- Jordan XC Clinic homepage: the whole page, as one Code block. No scripts. -->
+<style>
+.page-section:has(.jx-hero){padding:0!important;min-height:0!important}
+.page-section:has(.jx-hero) .section-background{display:none!important}
+.page-section:has(.jx-hero) .content-wrapper{padding:0!important;max-width:none!important}
+.page-section:has(.jx-hero) .content-wrapper,.page-section:has(.jx-hero) .content,.page-section:has(.jx-hero) .fluid-engine,.fe-block:has(.jx-hero),.sqs-block:has(.jx-hero),.sqs-block-content:has(.jx-hero){overflow:visible!important;padding:0!important}
+.fe-block:has(.jx-hero){grid-area:1/1/-1/-1!important}
+body{overflow-x:clip}
+#jx-hero{--jx-red:#c9102e;--jx-ink:#f5f7fb;--jx-muted:rgba(225,232,246,.74);--jx-head:0px;--jx-w:min(46vw,640px);--jx-step:calc(var(--jx-w)*.0055);position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:max(640px,min(100svh,940px));display:flex;flex-direction:column;color:var(--jx-ink);background:radial-gradient(60% 70% at 72% 42%,#1a428f 0%,rgba(17,47,112,.55) 38%,rgba(6,20,54,0) 72%),linear-gradient(180deg,#071739 0%,#050f29 62%,#030a1d 100%);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif;text-align:left}
+body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
+#jx-hero *,#jx-hero *::before,#jx-hero *::after{box-sizing:border-box}
+#jx-hero .jx-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* The studio: the logo's box, with its lights around it. */
+#jx-hero .jx-set{position:absolute;z-index:0;width:var(--jx-w);aspect-ratio:928/540;right:4vw;top:calc(50% + var(--jx-head)/2);transform:translateY(-50%);pointer-events:none}
+#jx-hero .jx-set>span{position:absolute;display:block}
+#jx-hero .jx-key{inset:-55% -40%;background:radial-gradient(closest-side,rgba(64,112,224,.55),rgba(26,66,143,.22) 55%,rgba(6,20,54,0));animation:jx-on 1.5s .1s both}
+#jx-hero .jx-beam{left:10%;width:80%;top:-130%;height:215%;background:linear-gradient(180deg,rgba(200,218,255,.2),rgba(200,218,255,.05) 60%,rgba(200,218,255,0) 90%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(30px);transform-origin:50% 0;animation:jx-on 1.5s .35s both,jx-beam 11s 1.9s ease-in-out infinite alternate}
+#jx-hero .jx-rim{top:-5%;width:62%;height:100%;filter:blur(8px)}
+#jx-hero .jx-rim--r{left:-22%;background:radial-gradient(closest-side,rgba(255,45,75,.38),rgba(255,45,75,0));animation:jx-on 1.5s .55s both,jx-breathe 7s 2s ease-in-out infinite alternate}
+#jx-hero .jx-rim--b{right:-24%;background:radial-gradient(closest-side,rgba(74,120,255,.45),rgba(74,120,255,0));animation:jx-on 1.5s .7s both,jx-breathe 8s 2.4s ease-in-out infinite alternate-reverse}
+#jx-hero .jx-floor{left:-80%;right:-80%;top:70%;height:90%;background:radial-gradient(50% 45% at 50% 22%,rgba(96,140,240,.26),rgba(96,140,240,0) 70%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%);animation:jx-on 1.5s .45s both}
+#jx-hero .jx-contact{left:4%;right:0;top:86%;height:12%;background:radial-gradient(closest-side,rgba(0,0,10,.6),rgba(0,0,10,0));filter:blur(5px);animation:jx-on 1.2s 1.2s both}
+
+/* The logo in 3D: each runner is a stack of thin slices, so it has real depth. */
+#jx-hero .jx-scene{position:absolute;inset:0;perspective:calc(var(--jx-w)*2.6);perspective-origin:50% 38%}
+#jx-hero .jx-turn,#jx-hero .jx-logo,#jx-hero .jx-r,#jx-hero .jx-in,#jx-hero .jx-bob{position:absolute;inset:0;transform-style:preserve-3d}
+#jx-hero .jx-logo{transform:rotateX(5deg) rotateY(20deg);animation:jx-sway 10s ease-in-out infinite alternate}
+#jx-hero .jx-scene svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible}
+#jx-hero .jx-wall{fill:#000;stroke:#000;stroke-width:16;opacity:.3;filter:blur(calc(var(--jx-w)*.016));transform:translate3d(5%,7%,calc(var(--jx-w)*-.24)) scale(1.04);animation:jx-fade 1.2s 1.3s both}
+#jx-hero .jx-r--n{--side:#1a47b0;translate:0 0 calc(var(--jx-w)*.05)}
+#jx-hero .jx-r--w{--side:#1a47b0}
+#jx-hero .jx-r--r{--side:#c8102e;translate:0 0 calc(var(--jx-w)*-.05)}
+#jx-hero .jx-bob svg{fill:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));transform:translateZ(calc(var(--z,0)*var(--jx-step)*-1))}
+#jx-hero .jx-r--w .jx-bob svg{stroke:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));stroke-width:16;stroke-linejoin:round}
+#jx-hero .jx-r .jx-bob .jx-lip{fill:color-mix(in srgb,var(--side),#fff 35%);stroke:color-mix(in srgb,var(--side),#fff 35%)}
+#jx-hero .jx-bob .jx-face{--z:0}
+#jx-hero .jx-r--n .jx-face{fill:url(#jxg-n)}
+#jx-hero .jx-r--r .jx-face{fill:url(#jxg-r)}
+#jx-hero .jx-r--w .jx-bob .jx-face{fill:url(#jxg-w);stroke:#0b2f86;paint-order:stroke}
+#jx-hero .jx-r .jx-bob .jx-sheen{fill:url(#jxg-s);stroke:none;transform:translateZ(1px)}
+#jx-hero .jx-in{animation:jx-in 1.7s cubic-bezier(.16,1,.3,1) both}
+#jx-hero .jx-r--n .jx-in{animation-delay:.2s}
+#jx-hero .jx-r--w .jx-in{animation-delay:.36s}
+#jx-hero .jx-r--r .jx-in{animation-delay:.52s}
+#jx-hero .jx-bob{animation:jx-bob 2.6s ease-in-out infinite alternate}
+#jx-hero .jx-r--w .jx-bob{animation-delay:-.9s}
+#jx-hero .jx-r--r .jx-bob{animation-delay:-1.7s}
+@keyframes jx-on{0%{opacity:0}10%{opacity:.7}16%{opacity:.15}26%{opacity:.95}34%{opacity:.45}100%{opacity:1}}
+@keyframes jx-fade{from{opacity:0}}
+@keyframes jx-beam{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes jx-breathe{to{opacity:.55;transform:scale(1.08)}}
+@keyframes jx-sway{from{transform:rotateX(4deg) rotateY(14deg)}to{transform:rotateX(7deg) rotateY(26deg)}}
+@keyframes jx-in{from{transform:translate3d(-150%,0,0) rotateZ(-14deg)}}
+@keyframes jx-bob{from{transform:translate3d(0,calc(var(--jx-w)*-.007),0)}to{transform:translate3d(0,calc(var(--jx-w)*.007),0)}}
+
+/* Words and buttons. */
+#jx-hero .jx-inner{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,5vh,56px);width:min(1240px,100%);margin:0 auto;padding:calc(var(--jx-head) + clamp(56px,8vh,110px)) clamp(22px,5vw,64px) clamp(48px,8vh,88px)}
+#jx-hero .jx-inner::before{content:'';position:absolute;inset:0 -40vw;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(3,10,29,.78) 0%,rgba(3,10,29,.35) 38%,rgba(3,10,29,0) 58%)}
+#jx-hero .jx-copy{max-width:600px}
+#jx-hero .jx-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px!important;padding:7px 14px 7px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--jx-ink)!important}
+#jx-hero .jx-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--jx-red);box-shadow:0 0 0 4px rgba(201,16,46,.25)}
+#jx-hero .jx-title{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-weight:400!important;font-size:clamp(40px,4.5vw,70px)!important;line-height:1.02!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important;text-wrap:balance}
+#jx-hero .jx-accent{color:transparent!important;background:linear-gradient(100deg,#ff4d63 0%,var(--jx-red) 45%,#ff7a8a 100%);-webkit-background-clip:text;background-clip:text}
+#jx-hero .jx-lede{margin:20px 0 0!important;max-width:470px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:clamp(16px,1.25vw,19px)!important;line-height:1.55!important;color:var(--jx-muted)!important}
+#jx-page .jx-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+#jx-page .jx-btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important;line-height:1!important;text-decoration:none!important;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+#jx-page .jx-btn svg{width:18px;height:18px;transition:transform .2s ease}
+#jx-page .jx-btn--primary{color:#fff!important;background:var(--jx-red);box-shadow:0 10px 30px rgba(201,16,46,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-page .jx-btn--primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(201,16,46,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-page .jx-btn--primary:hover svg{transform:translateX(3px)}
+#jx-page .jx-btn--ghost{color:#fff!important;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.04)}
+#jx-page .jx-btn--ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+#jx-page .jx-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#jx-hero .jx-stats{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0!important}
+#jx-hero .jx-stat{display:flex;flex-direction:column-reverse;gap:4px;padding-left:16px;border-left:2px solid rgba(255,255,255,.18)}
+#jx-hero .jx-stat:first-child{border-left-color:var(--jx-red)}
+#jx-hero .jx-stat dd{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-size:clamp(30px,3vw,42px)!important;line-height:1!important;color:#fff!important}
+#jx-hero .jx-stat dt{margin:0!important;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;line-height:1.3!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--jx-muted)!important}
+#jx-hero .jx-cue{position:absolute;left:50%;bottom:22px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--jx-muted);pointer-events:none}
+#jx-hero .jx-cue span{width:1px;height:34px;background:linear-gradient(rgba(255,255,255,0),#fff);animation:jx-cue 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes jx-cue{0%{transform:scaleY(0);opacity:0}40%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1) translateY(12px);opacity:0}}
+#jx-hero .jx-kicker,#jx-hero .jx-title,#jx-hero .jx-lede,#jx-hero .jx-actions,#jx-hero .jx-stats{animation:jx-rise .9s cubic-bezier(.2,.7,.2,1) both}
+#jx-hero .jx-title{animation-delay:.08s}
+#jx-hero .jx-lede{animation-delay:.2s}
+#jx-hero .jx-actions{animation-delay:.3s}
+#jx-hero .jx-stats{animation-delay:.45s}
+@keyframes jx-rise{from{opacity:0;translate:0 26px}}
+
+/* Phones and narrow windows: logo on top, words underneath. */
+@media (max-width:900px),(max-aspect-ratio:5/4){
+#jx-hero{--jx-w:min(88vw,520px);min-height:max(720px,100svh)}
+#jx-hero .jx-set{right:auto;left:50%;top:calc(var(--jx-head) + (40svh - var(--jx-w)*.582)/2);transform:translateX(-50%)}
+#jx-hero .jx-inner{justify-content:flex-end;padding-top:calc(var(--jx-head) + 40svh);gap:30px}
+#jx-hero .jx-inner::before{background:linear-gradient(180deg,rgba(3,10,29,0) 30%,rgba(3,10,29,.7) 60%)}
+#jx-hero .jx-kicker{font-size:11px!important;letter-spacing:.08em!important}
+#jx-hero .jx-stats{gap:12px 26px}
+#jx-hero .jx-stat dd{font-size:30px!important}
+#jx-hero .jx-stat dt{font-size:11px!important}
+#jx-hero .jx-cue{display:none}
+}
+@media (max-width:767px){body.tweak-transparent-header #jx-hero{--jx-head:calc(36px + 12vw)}}
+@media (max-width:480px){#jx-page .jx-actions .jx-btn{flex:1 1 100%;justify-content:center}}
+
+/* Scrolling: the runners pull apart and race ahead (browsers that support it). */
+@supports (animation-timeline:scroll()){
+#jx-hero .jx-turn{animation:jx-turn linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--n{animation:jx-run-n linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--w{animation:jx-run-w linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--r{animation:jx-run-r linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-cue{animation:jx-gone linear both;animation-timeline:scroll(root);animation-range:0 25vh}
+@media (min-width:901px) and (min-aspect-ratio:5/4){
+#jx-hero .jx-copy{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 85vh}
+#jx-hero .jx-foot{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 70vh}
+}
+}
+@keyframes jx-turn{to{transform:translateY(-6%) rotateY(18deg) scale(1.14)}}
+@keyframes jx-run-n{to{transform:translate3d(calc(var(--jx-w)*.34),0,calc(var(--jx-w)*.1))}}
+@keyframes jx-run-w{to{transform:translate3d(calc(var(--jx-w)*.21),0,calc(var(--jx-w)*.01))}}
+@keyframes jx-run-r{to{transform:translate3d(calc(var(--jx-w)*.1),0,calc(var(--jx-w)*-.08))}}
+@keyframes jx-up{to{opacity:0;transform:translateY(-70px)}}
+@keyframes jx-gone{to{opacity:0}}
+
+/* ===== The rest of the page ===== */
+#jx-page{--jx-red:#c9102e;--jx-pad:clamp(22px,5vw,64px);--jx-f:'Epilogue','Helvetica Neue',Arial,sans-serif;--jx-d:'Anton','Oswald',Impact,sans-serif;position:relative;width:100vw;margin-left:calc(50% - 50vw);overflow-x:clip;background:#030a1d;font-family:var(--jx-f);text-align:left;-webkit-font-smoothing:antialiased}
+#jx-page *,#jx-page *::before,#jx-page *::after{box-sizing:border-box}
+#jx-page h2,#jx-page h3,#jx-page p,#jx-page ul,#jx-page ol,#jx-page li,#jx-page figure,#jx-page figcaption,#jx-page blockquote{margin:0!important;padding:0;list-style:none!important}
+#jx-page a{text-decoration:none!important}
+#jx-page img{display:block;max-width:none}
+.fe-block:has(#jxc-pop){pointer-events:none}
+#jxc-pop{pointer-events:auto}
+
+/* Count-up numbers: the real number stays in the page; the animated one is drawn over it. */
+@property --jx-n{syntax:'<integer>';inherits:false;initial-value:0}
+#jx-page .jx-num{position:relative;display:inline-block;color:transparent!important;text-shadow:none!important;--jx-n:var(--to);counter-reset:jxn var(--jx-n)}
+#jx-page .jx-num::after{content:counter(jxn);content:counter(jxn) / "";position:absolute;left:0;top:0;color:var(--jx-numc,#fff)}
+#jx-hero .jx-num{animation:jx-count 1.8s .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes jx-count{from{--jx-n:0}}
+
+/* Sections */
+#jx-page .jx-sec{position:relative;overflow:clip;padding:clamp(88px,13vh,150px) 0}
+#jx-page .jx-wrap{position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;padding:0 var(--jx-pad)}
+#jx-page .jx-dark{color:#f5f7fb;--jx-t2:rgba(225,232,246,.74)}
+#jx-page .jx-light{color:#0b1a3a;--jx-t2:#4a5878;--jx-numc:#0b1f4d;background:radial-gradient(70% 60% at 85% 0%,#fff 0%,rgba(255,255,255,0) 70%),radial-gradient(50% 50% at 0% 100%,rgba(13,50,144,.09),rgba(13,50,144,0) 70%),#eef2f9}
+#jx-page .jx-eyebrow{display:flex;align-items:center;gap:12px;margin:0 0 18px!important;font-family:var(--jx-f)!important;font-size:13px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:#ff5a70!important}
+#jx-page .jx-light .jx-eyebrow{color:var(--jx-red)!important}
+#jx-page .jx-eyebrow::before{content:'';flex:none;width:32px;height:2px;border-radius:2px;background:currentColor}
+#jx-page .jx-h2{font-family:var(--jx-d)!important;font-weight:400!important;font-size:clamp(40px,5.4vw,76px)!important;line-height:1!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:inherit!important;text-wrap:balance}
+#jx-page .jx-hl{color:#ff3b55!important}
+#jx-page .jx-light .jx-hl{color:var(--jx-red)!important}
+#jx-page .jx-p{font-family:var(--jx-f)!important;font-size:clamp(16px,1.2vw,18px)!important;font-weight:400!important;line-height:1.6!important;color:var(--jx-t2)!important}
+#jx-page .jx-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 56px;margin-bottom:clamp(36px,6vh,64px)}
+#jx-page .jx-head .jx-p{max-width:430px}
+#jx-page .jx-link{display:inline-flex;align-items:center;gap:8px;padding-bottom:5px;border-bottom:2px solid var(--jx-red);font-family:var(--jx-f)!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.02em!important;color:inherit!important}
+#jx-page .jx-link svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+#jx-page .jx-link:hover svg{transform:translateX(3px)}
+#jx-page .jx-link:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+#jx-page .jx-ico{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;color:#ff6b7f;background:linear-gradient(145deg,rgba(255,77,99,.22),rgba(201,16,46,.06));box-shadow:inset 0 0 0 1px rgba(255,90,112,.28),0 12px 26px -12px rgba(201,16,46,.7)}
+#jx-page .jx-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* What's included */
+#jx-page .jx-included{background:radial-gradient(55% 45% at 50% 0%,rgba(52,96,214,.3),rgba(52,96,214,0) 70%),linear-gradient(180deg,#030a1d 0%,#06143a 50%,#040c24 100%)}
+#jx-page .jx-included::before{content:'';position:absolute;left:50%;top:0;width:min(900px,90vw);height:70%;transform:translateX(-50%);background:linear-gradient(180deg,rgba(200,218,255,.13),rgba(200,218,255,0));clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);filter:blur(24px);pointer-events:none}
+#jx-page .jx-bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#jx-page .jx-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:30px;border-radius:24px;border:1px solid rgba(255,255,255,.1);background:radial-gradient(120% 90% at 0% 0%,rgba(110,150,255,.14),rgba(110,150,255,0) 55%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 40px 70px -40px rgba(0,0,0,.8);transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s ease}
+#jx-page .jx-card:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.26)}
+#jx-page .jx-card--wide{grid-column:span 2}
+#jx-page .jx-card-t{margin-top:6px!important;font-family:var(--jx-f)!important;font-size:21px!important;font-weight:700!important;line-height:1.25!important;letter-spacing:0!important;text-transform:none!important;color:#fff!important}
+#jx-page .jx-card-p{font-family:var(--jx-f)!important;font-size:16px!important;font-weight:400!important;line-height:1.55!important;color:var(--jx-t2)!important}
+#jx-page .jx-card .jx-link{margin-top:auto}
+#jx-page .jx-sessions-top{display:flex;justify-content:space-between;align-items:flex-start;align-self:stretch}
+#jx-page .jx-big{font-family:var(--jx-d)!important;font-size:clamp(96px,10vw,148px)!important;font-weight:400!important;line-height:.8!important;color:#fff!important}
+#jx-page .jx-big .jx-num::after{text-shadow:0 0 44px rgba(255,77,99,.6)}
+#jx-page .jx-meter{position:relative;align-self:stretch;height:14px;margin-top:8px;background:rgba(255,255,255,.12);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc((100% - 108px)/19),transparent 0 calc((100% - 108px)/19 + 6px));mask:repeating-linear-gradient(90deg,#000 0 calc((100% - 108px)/19),transparent 0 calc((100% - 108px)/19 + 6px))}
+#jx-page .jx-meter span{position:absolute;inset:0;background:linear-gradient(90deg,#ff4d63,#c9102e);transform-origin:0 50%}
+#jx-page .jx-meter-l{display:flex;justify-content:space-between;align-self:stretch;font-family:var(--jx-f)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--jx-t2)!important}
+#jx-page .jx-card--app{border-color:rgba(120,160,255,.38);background:radial-gradient(120% 90% at 100% 0%,rgba(120,160,255,.32),rgba(120,160,255,0) 60%),linear-gradient(160deg,rgba(43,98,214,.38),rgba(13,50,144,.12) 65%)}
+#jx-page .jx-card--app .jx-ico{color:#fff;background:linear-gradient(145deg,#2b62d6,#0d3290);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 12px 26px -12px rgba(43,98,214,.9)}
+#jx-page .jx-new{position:absolute;top:28px;right:28px;padding:7px 13px;border-radius:999px;background:var(--jx-red);font-family:var(--jx-f)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#fff!important;box-shadow:0 8px 22px -6px rgba(201,16,46,.8)}
+#jx-page .jx-chips{display:flex;flex-wrap:wrap;gap:8px}
+#jx-page .jx-chips li{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-family:var(--jx-f)!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;color:#fff!important}
+
+/* Results */
+#jx-page .jx-res{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,6vw,96px);align-items:center}
+#jx-page .jx-stat-big{margin-top:30px!important;font-family:var(--jx-d)!important;font-size:clamp(84px,9vw,128px)!important;font-weight:400!important;line-height:.9!important;color:#0b1f4d!important}
+#jx-page .jx-stat-cap{margin:8px 0 22px!important;font-family:var(--jx-f)!important;font-size:14px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:var(--jx-red)!important}
+#jx-page .jx-res-copy .jx-p{max-width:460px;margin-bottom:26px!important}
+#jx-page .jx-chart{position:relative;padding:clamp(24px,3vw,40px);border-radius:28px;background:#fff;border:1px solid rgba(11,31,77,.06);box-shadow:0 50px 90px -50px rgba(11,31,77,.5)}
+#jx-page .jx-chart-t{font-family:var(--jx-f)!important;font-size:20px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:0!important;text-transform:none!important;color:#0b1a3a!important}
+#jx-page .jx-chart-s{margin-top:4px!important;font-family:var(--jx-f)!important;font-size:14px!important;line-height:1.5!important;color:#4a5878!important}
+#jx-page .jx-bars{position:relative;display:grid;gap:18px;margin:30px 0!important}
+#jx-page .jx-bars::before{content:'';position:absolute;left:107px;top:-6px;bottom:-6px;width:1px;background:#c9d2e4}
+#jx-page .jx-bars li{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:16px}
+#jx-page .jx-yr{display:flex;flex-direction:column;font-family:var(--jx-d)!important;font-size:24px!important;line-height:1!important;color:#0b1a3a!important}
+#jx-page .jx-yr small{margin-top:6px;font-family:var(--jx-f)!important;font-size:12px!important;letter-spacing:.03em;color:#4a5878!important}
+#jx-page .jx-track{display:flex;align-items:center;gap:12px;min-width:0;height:24px}
+#jx-page .jx-bar{display:block;flex:none;width:calc((100% - 64px) * var(--v) / 115);height:24px;border-radius:0 4px 4px 0;background:#0d3290;transform-origin:0 50%;transition:background-color .2s ease}
+#jx-page .jx-bars li:hover .jx-bar{background:#2b62d6}
+#jx-page .jx-track b{font-family:var(--jx-f)!important;font-size:16px!important;font-weight:700!important;color:#0b1a3a!important;font-variant-numeric:tabular-nums}
+#jx-page .jx-next{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:22px!important;border-top:1px dashed rgba(11,31,77,.2);font-family:var(--jx-f)!important;font-size:15px!important;line-height:1.4!important;color:#4a5878!important}
+#jx-page .jx-next>span{font-family:var(--jx-d)!important;font-size:24px!important;color:#0b1a3a!important}
+#jx-page .jx-next .jx-link{margin-left:auto;color:#0b1f4d!important}
+#jx-page .jx-press{position:relative;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,6fr) auto;align-items:center;gap:24px 48px;margin-top:clamp(48px,8vh,88px);padding:clamp(26px,3vw,40px);border-radius:28px;color:#f5f7fb;background:radial-gradient(60% 120% at 100% 0%,rgba(43,98,214,.55),rgba(43,98,214,0) 60%),#0b1f4d;box-shadow:0 50px 90px -50px rgba(11,31,77,.7)}
+#jx-page .jx-press .jx-eyebrow{color:#ff7a8a!important;margin-bottom:14px!important}
+#jx-page .jx-press img{width:100%;max-width:260px;height:auto;padding:16px 20px;border-radius:18px;background:#fff}
+#jx-page .jx-press-q{font-family:var(--jx-f)!important;font-size:clamp(17px,1.4vw,20px)!important;line-height:1.55!important;color:#fff!important}
+#jx-page .jx-press-by{margin-top:12px!important;font-family:var(--jx-f)!important;font-size:13px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:rgba(225,232,246,.74)!important}
+#jx-page .jx-press .jx-link{color:#fff!important}
+
+/* Coaches */
+#jx-page .jx-coaches{background:radial-gradient(60% 50% at 50% -5%,rgba(70,120,240,.36),rgba(70,120,240,0) 70%),linear-gradient(180deg,#040c24,#071839 60%,#040c24)}
+#jx-page .jx-lead{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;margin-bottom:clamp(28px,5vw,56px)}
+#jx-page .jx-photo{position:relative;overflow:hidden;aspect-ratio:4/5;border-radius:28px;background:#d9d9d9;box-shadow:0 0 0 1px rgba(255,255,255,.14),-30px 10px 70px -30px rgba(255,45,75,.8),30px 20px 80px -30px rgba(74,120,255,.9),0 60px 90px -50px rgba(0,0,0,.9);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+#jx-page .jx-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+#jx-page .jx-photo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,15,41,0) 60%,rgba(5,15,41,.3));pointer-events:none}
+#jx-page .jx-lead:hover .jx-photo,#jx-page .jx-coach:hover .jx-photo{transform:perspective(1000px) rotateY(-5deg) rotateX(2deg) scale(1.02)}
+#jx-page .jx-role{display:inline-block;margin-bottom:14px!important;padding:7px 14px;border-radius:999px;background:rgba(201,16,46,.16);box-shadow:inset 0 0 0 1px rgba(255,77,99,.35);font-family:var(--jx-f)!important;font-size:12px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#ff8a98!important}
+#jx-page .jx-name{margin-bottom:18px!important;font-family:var(--jx-d)!important;font-weight:400!important;font-size:clamp(44px,5vw,72px)!important;line-height:1!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important}
+#jx-page .jx-pb-t{margin:26px 0 12px!important;font-family:var(--jx-f)!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:var(--jx-t2)!important}
+#jx-page .jx-pbs{display:flex;flex-wrap:wrap;gap:10px}
+#jx-page .jx-pbs li{display:flex;flex-direction:column;gap:7px;min-width:96px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.11)}
+#jx-page .jx-pbs span{font-family:var(--jx-f);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--jx-t2)}
+#jx-page .jx-pbs b{font-family:var(--jx-d)!important;font-weight:400!important;font-size:28px!important;line-height:1!important;color:#fff!important}
+#jx-page .jx-crew{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#jx-page .jx-coach{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:26px;padding:22px;border-radius:28px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+#jx-page .jx-coach .jx-photo{align-self:start;border-radius:20px}
+#jx-page .jx-coach .jx-name{margin-bottom:12px!important;font-size:clamp(32px,3vw,42px)!important}
+#jx-page .jx-coach .jx-p{font-size:15px!important}
+#jx-page .jx-coach .jx-pb-t{margin-top:20px!important}
+#jx-page .jx-coach .jx-pbs{gap:8px}
+#jx-page .jx-coach .jx-pbs li{min-width:0;padding:10px 12px}
+#jx-page .jx-coach .jx-pbs b{font-size:22px!important}
+
+/* Parent reviews */
+#jx-page .jx-quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+#jx-page .jx-quote{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:36px 30px 28px;border-radius:24px;background:#fff;border:1px solid rgba(11,31,77,.06);box-shadow:0 40px 80px -50px rgba(11,31,77,.5);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+#jx-page .jx-quote:hover{transform:translateY(-6px)}
+#jx-page .jx-quote::before{content:'\201C';position:absolute;top:-4px;right:24px;font-family:var(--jx-d);font-size:130px;line-height:1;color:rgba(201,16,46,.15)}
+#jx-page .jx-quote-p{position:relative;font-family:var(--jx-f)!important;font-size:17px!important;line-height:1.6!important;color:#1d2a48!important}
+#jx-page .jx-who{display:flex;align-items:center;gap:12px;font-family:var(--jx-f)!important;font-size:15px!important;font-weight:700!important;line-height:1.2!important;color:#0b1a3a!important}
+#jx-page .jx-who span{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#2b62d6,#0b2f86);font-family:var(--jx-d);font-size:18px;color:#fff}
+
+/* Mission quote over the practice photo */
+#jx-page .jx-mission{display:flex;align-items:center;min-height:min(88vh,820px);color:#fff;background:#030a1d}
+#jx-page .jx-mission-bg{position:absolute;inset:0;overflow:clip}
+#jx-page .jx-mission-bg img{position:absolute;left:0;top:-12%;width:100%;height:124%;object-fit:cover;object-position:50% 45%;filter:saturate(.7) contrast(1.05)}
+#jx-page .jx-mission-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(60% 70% at 15% 65%,rgba(201,16,46,.4),rgba(201,16,46,0) 70%),linear-gradient(180deg,rgba(4,12,36,.94) 0%,rgba(11,40,110,.7) 45%,rgba(3,10,29,.95) 100%)}
+#jx-page .jx-mq{max-width:15ch;font-family:var(--jx-d)!important;font-weight:400!important;font-size:clamp(40px,6.2vw,96px)!important;line-height:1.02!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important;text-wrap:balance}
+#jx-page .jx-mq-by{display:flex;align-items:center;gap:14px;margin-top:30px!important;font-family:var(--jx-f)!important;font-size:14px!important;font-weight:700!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:rgba(255,255,255,.85)!important}
+#jx-page .jx-mq-by::before{content:'';width:40px;height:2px;background:var(--jx-red)}
+
+/* Last call */
+#jx-page .jx-cta{background:radial-gradient(50% 60% at 50% 105%,rgba(201,16,46,.4),rgba(201,16,46,0) 70%),radial-gradient(60% 50% at 50% 0%,rgba(52,96,214,.3),rgba(52,96,214,0) 70%),#040c24}
+#jx-page .jx-cta::before{content:'';position:absolute;left:-30%;right:-30%;bottom:-8%;height:58%;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 calc(12.5% - 2px),rgba(255,255,255,.16) calc(12.5% - 2px) 12.5%),linear-gradient(180deg,rgba(201,16,46,0),rgba(201,16,46,.3));transform:perspective(600px) rotateX(64deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(180deg,transparent,#000 65%);mask-image:linear-gradient(180deg,transparent,#000 65%);pointer-events:none}
+#jx-page .jx-cta .jx-wrap{display:flex;flex-direction:column;align-items:center;text-align:center}
+#jx-page .jx-cta .jx-eyebrow{justify-content:center}
+#jx-page .jx-cta .jx-eyebrow::after{content:'';flex:none;width:32px;height:2px;border-radius:2px;background:currentColor}
+#jx-page .jx-cta .jx-p{max-width:520px;margin-top:20px!important}
+#jx-page .jx-cta .jx-actions{justify-content:center;margin-top:34px}
+#jx-page .jx-mark{display:block;width:min(260px,60vw);height:auto;margin:0 auto 34px;overflow:visible;filter:drop-shadow(0 22px 30px rgba(0,0,0,.55))}
+#jx-page .jx-mark .r{fill:url(#jxg-r)}
+#jx-page .jx-mark .n{fill:url(#jxg-n)}
+#jx-page .jx-mark .w{fill:url(#jxg-w);stroke:#0b2f86;stroke-width:16;stroke-linejoin:round;paint-order:stroke}
+#jx-page .jx-small{margin-top:26px!important;font-family:var(--jx-f)!important;font-size:15px!important;line-height:1.5!important;color:var(--jx-t2)!important}
+#jx-page .jx-small a{color:#fff!important;border-bottom:1px solid rgba(255,255,255,.5)}
+
+/* Narrower screens */
+@media (max-width:1000px){
+#jx-page .jx-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+#jx-page .jx-card--news{grid-column:span 2}
+#jx-page .jx-res,#jx-page .jx-press,#jx-page .jx-crew,#jx-page .jx-quotes{grid-template-columns:minmax(0,1fr)}
+#jx-page .jx-press img{max-width:220px}
+}
+@media (max-width:700px){
+#jx-page .jx-bento{grid-template-columns:minmax(0,1fr)}
+#jx-page .jx-card--wide,#jx-page .jx-card--news{grid-column:auto}
+#jx-page .jx-card{padding:24px}
+#jx-page .jx-new{top:24px;right:24px}
+#jx-page .jx-lead,#jx-page .jx-coach{grid-template-columns:minmax(0,1fr)}
+#jx-page .jx-lead .jx-photo{width:min(100%,420px)}
+#jx-page .jx-coach .jx-photo{aspect-ratio:1/1}
+#jx-page .jx-bars li{gap:12px}
+#jx-page .jx-yr{font-size:21px!important}
+#jx-page .jx-next .jx-link{margin-left:0}
+#jx-page .jx-quote{padding:30px 24px 24px}
+#jx-page .jx-bars li{grid-template-columns:72px minmax(0,1fr)}
+#jx-page .jx-bars::before{left:83px}
+#jx-page .jx-yr small{font-size:11px!important;white-space:nowrap}
+}
+@media (max-width:480px){#jx-page .jx-cta .jx-eyebrow::before,#jx-page .jx-cta .jx-eyebrow::after{display:none}}
+
+/* Scroll animations (browsers that support them; everyone else sees it all, still). */
+@supports (animation-timeline:view()){
+#jx-page .jx-rv{animation:jx-rv cubic-bezier(.2,.7,.2,1) both;animation-timeline:view();animation-range:entry 0% cover 28%}
+#jx-page .jx-bento>:nth-child(3n+2),#jx-page .jx-quotes>:nth-child(2),#jx-page .jx-crew>:nth-child(2){animation-range:entry 10% cover 33%}
+#jx-page .jx-bento>:nth-child(3n),#jx-page .jx-quotes>:nth-child(3){animation-range:entry 20% cover 38%}
+#jx-page .jx-included .jx-num,#jx-page .jx-results .jx-num{animation:jx-count cubic-bezier(.2,.7,.2,1) both;animation-timeline:view();animation-range:entry 60% cover 45%}
+#jx-page .jx-meter span{animation:jx-grow linear both;animation-timeline:view();animation-range:entry 100% cover 50%}
+#jx-page .jx-bar{animation:jx-grow cubic-bezier(.2,.7,.2,1) both;animation-timeline:view();animation-range:entry 100% cover 45%}
+#jx-page .jx-track b{animation:jx-fade linear both;animation-timeline:view();animation-range:cover 30% cover 45%}
+#jx-page .jx-mission-bg img{animation:jx-par linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+#jx-page .jx-mark use{animation:jx-runin cubic-bezier(.16,1,.3,1) both;animation-timeline:view();animation-range:entry 30% cover 45%}
+#jx-page .jx-mark .w{animation-range:entry 45% cover 50%}
+#jx-page .jx-mark .r{animation-range:entry 60% cover 55%}
+}
+@keyframes jx-rv{from{opacity:0;translate:0 48px;scale:.97}}
+@keyframes jx-grow{from{scale:0 1}}
+@keyframes jx-par{from{translate:0 -7%}to{translate:0 7%}}
+@keyframes jx-runin{from{opacity:0;translate:-320px 0}}
+
+@media (prefers-reduced-motion:reduce){
+#jx-page *,#jx-page *::before,#jx-page *::after{animation:none!important;transition:none!important}
+#jx-hero .jx-sheen{display:none}
+}
+</style>
+
+<div class="jx-page" id="jx-page">
+<div class="jx-hero" id="jx-hero">
+<svg class="jx-defs" aria-hidden="true" focusable="false">
+<symbol id="jxs-r" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M66 512c-2-1-6-5-10-10-5-7-17-22-18-22-2-2-20-24-22-28-4-8 4-17 21-24 9-4 13-5 17-8 4-4 17-17 21-22 19-25 26-31 45-40 14-7 15-9 16-22 0-3 1-7 1-10 0-2 1-7 1-10 1-12 2-16 4-28 0-1 1-5 2-8 2-8 2-6 3-29 1-22 10-38 29-50 13-9 20-15 27-25 6-10 6-10 11-22 14-31 14-32 0-39-3-2-9-5-13-7-10-6-9-6-29 4-4 2-13 6-19 8-18 8-19 9-24 16-5 8-9 11-14 10-28-6-31-20-4-26 17-4 25-9 35-19 3-2 6-5 9-7 3-2 5-4 5-4 0-1 2-3 5-6 12-13 23-18 37-16 15 3 18 4 26 7 7 3 10 3 18 5 4 1 9 2 10 2 2 1 7 1 12 2 3 0 3 0 12 2 19 5 21 3 19-24-1-18 7-30 22-32 1-1 4-1 5-2 9-2 21 0 30 5 17 8 20 16 14 32-4 8-5 14-5 17 0 8-1 11-8 19-6 7-8 8-14 8-12 0-15 4-13 19 2 8 2 10 5 13 5 7 8 13 12 27 3 14 5 15 16 9 16-9 24-17 27-28 4-11 8-18 17-25 6-5 10 3 10 18 0 9-1 10-16 24-6 6-10 11-16 20-12 18-26 35-32 37-10 4-15 1-33-19-3-3-6-7-8-9-7-9-10-9-25 1-19 13-34 28-33 34 2 3 2 3 22 14 28 14 44 26 53 38 1 2 3 5 5 7 6 9 7 18 1 27-6 9-9 13-13 15-8 5-31 16-41 20-6 2-15 5-30 12-4 2-9 4-11 5-11 4-14 6-17 13-6 12-5 11-10 15-9 8-12 12-16 19-10 16-12 19-16 21-8 4-13-3-10-14 1-2 1-6 2-9 3-12 6-23 7-31 0-2 1-5 1-6 2-11 2-15 0-16-1 0-11 8-15 14-3 3-5 5-13 9-19 11-30 17-46 31-3 2-8 6-12 8-21 15-26 21-29 33-2 9-1 19 7 36 4 9 5 13 3 17-2 4-6 6-10 4zm145-163c7-3 12-6 21-14 3-2 8-6 12-8 22-17 22-17 5-19-7-2-11-3-19-5-14-5-14-5-24 15-4 7-8 15-10 18-8 12-7 14 6 14 4 0 6 0 9-1z"/></symbol>
+<symbol id="jxs-w" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M307 514c-4-1-7-5-15-14-7-9-14-19-18-23-8-8-18-20-20-24-4-9 5-20 24-27 14-6 23-13 34-27 19-25 27-32 46-42 15-8 15-8 16-22 0-3 1-7 1-10 0-3 1-8 1-11 1-13 2-20 6-34 2-6 2-8 2-17 1-25 2-27 7-37 6-12 13-20 25-28 17-10 26-22 34-40 16-35 16-35 2-42-4-2-9-5-12-7-9-5-9-5-25 3-7 4-17 8-24 11-15 7-16 7-20 13-9 13-12 14-24 10-17-6-21-13-13-21 5-4 8-6 24-9 8-2 21-9 30-18 2-2 4-4 6-5 1-1 5-5 9-10 15-14 25-19 37-17 2 1 5 1 7 2 9 1 13 2 21 5 6 2 11 4 15 5 3 0 8 1 12 2 3 1 7 1 12 2 4 1 5 1 13 3 7 1 15 1 16 0 1-2 2-8 2-11-3-28 4-42 21-46 17-4 25-3 37 3 16 8 21 17 16 31-5 14-5 15-6 25 0 5-1 5-6 12-8 10-10 12-18 12-10 0-13 4-10 17 0 1 1 3 1 5 0 3 1 5 4 9 5 5 7 10 10 21 5 19 5 19 17 12 15-9 21-15 24-26 3-11 5-13 13-21 9-9 9-9 13-6 2 3 3 4 4 13 2 5 1 12-1 16-1 3-10 12-15 16-3 2-8 9-14 18-21 31-35 44-45 41-6-2-23-17-33-30-6-8-8-8-21 0-18 12-33 26-33 32 0 3 2 4 13 10 39 20 51 29 68 54 9 14-2 34-24 46-13 6-24 12-31 14-7 3-12 5-27 11-7 3-15 6-17 7-10 4-12 6-16 18-2 3-7 9-14 14-3 3-6 8-11 16-12 20-19 26-26 18-4-4-4-7 0-23 1-6 3-13 3-14 1-2 1-4 2-5 0-1 0-3 0-4 1-2 1-5 2-6 0-1 0-3 0-4 0-1 0-2 0-3 2-4 3-15 2-15-1 0-8 7-10 9-5 6-10 10-14 13-6 2-19 10-24 13-2 1-9 6-15 11-15 11-21 15-29 21-15 11-19 17-22 32 0 5 2 16 9 30 5 11 5 16 0 20-3 3-5 4-8 3zm143-167c6-2 13-6 20-11 2-2 8-7 13-11 18-14 18-14 14-14-1 0-3-1-5-1-1 0-4-1-5-1-6-1-8-1-16-4-15-5-14-6-25 16-3 6-7 13-8 15-4 6-6 9-6 10 0 2 14 3 18 1z"/></symbol>
+<symbol id="jxs-n" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M562 512c-3-1-6-4-11-12-9-10-15-19-21-24-7-9-16-19-18-23-4-8 5-19 21-25 8-3 13-6 17-9 5-4 15-14 18-19 21-26 28-32 44-40 18-9 19-10 20-26 0-3 1-7 1-10 0-3 1-7 1-11 1-11 2-20 6-32 2-8 2-11 2-21 1-21 1-24 7-35 6-11 11-17 21-23 17-11 25-19 34-35 1-1 3-7 5-12 15-33 15-33-1-42-22-11-19-11-34-4-10 5-10 5-12 3-4-4-14-5-20-2-9 4-21 20-24 30-3 7-4 7-14 4-25-8-21-20 8-26 10-2 22-9 32-18 2-2 5-5 6-6 2-1 6-5 10-9 14-15 24-19 37-17 1 1 4 1 6 2 8 1 14 2 22 5 4 2 10 3 13 4 2 1 7 1 9 2 7 1 8 2 13 3 6 0 10 1 16 3 16 4 21 0 20-15-3-17 0-30 8-37 3-3 6-4 18-7 14-2 31 3 41 12 4 4 5 7 5 12 0 6 0 7-3 15-3 7-4 10-5 17 0 7-1 8-5 14-8 10-9 11-17 11-11 0-15 5-12 19 0 1 1 4 1 5 1 3 2 6 5 9 4 6 6 11 10 25 5 16 6 17 18 10 8-5 11-7 18-14 6-6 6-6 9-16 3-9 3-10 11-18 9-9 12-9 14 5 2 13 0 19-12 29-6 5-11 11-17 20-25 38-37 47-50 39-4-4-20-20-26-28-5-7-9-8-16-3-19 11-41 31-41 37 0 4 3 6 14 12 34 16 51 29 60 42 2 2 4 6 6 8 4 5 4 6 4 14 0 7 0 8-6 15-7 11-11 14-34 25-9 4-10 4-22 8-3 2-11 5-17 8-6 2-13 5-16 6-16 6-17 8-23 19-2 7-4 9-13 17-4 3-7 6-11 13-1 3-4 7-5 10-7 11-13 15-19 10-3-3-3-7 1-22 3-12 5-23 7-33 0-1 1-4 1-6 1-6 1-13 0-13-2-1-9 6-14 11-5 6-6 7-12 10-19 10-33 20-50 33-2 2-7 5-11 8-21 15-26 21-29 36-1 7 1 16 7 31 4 8 4 10 4 14 0 6-4 10-10 8zm144-163c7-2 14-6 24-15 2-2 8-7 14-11 17-13 17-13 1-15-7-2-11-3-15-4-19-7-18-8-31 19-2 5-5 10-7 12-5 9-7 13-4 13 4 2 14 2 18 1z"/></symbol>
+<linearGradient id="jxg-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f03653"/><stop offset=".45" stop-color="#cc1230"/><stop offset="1" stop-color="#8c0a21"/></linearGradient>
+<linearGradient id="jxg-n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b62d6"/><stop offset=".45" stop-color="#0d3290"/><stop offset="1" stop-color="#061d57"/></linearGradient>
+<linearGradient id="jxg-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f9"/><stop offset="1" stop-color="#c7d1e5"/></linearGradient>
+<linearGradient id="jxg-s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="110"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-500 -150;1150 300;1150 300" keyTimes="0;.4;1" dur="7s" begin="1.8s" repeatCount="indefinite"/></linearGradient>
+</svg>
+
+<div class="jx-set" aria-hidden="true">
+<span class="jx-key"></span><span class="jx-beam"></span><span class="jx-rim jx-rim--r"></span><span class="jx-rim jx-rim--b"></span><span class="jx-floor"></span><span class="jx-contact"></span>
+<div class="jx-scene"><div class="jx-turn"><div class="jx-logo">
+<svg class="jx-wall"><use href="#jxs-r"/><use href="#jxs-w"/><use href="#jxs-n"/></svg>
+<div class="jx-r jx-r--r"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-r"/></svg><svg style="--z:7"><use href="#jxs-r"/></svg><svg style="--z:6"><use href="#jxs-r"/></svg><svg style="--z:5"><use href="#jxs-r"/></svg><svg style="--z:4"><use href="#jxs-r"/></svg><svg style="--z:3"><use href="#jxs-r"/></svg><svg style="--z:2"><use href="#jxs-r"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-r"/></svg><svg class="jx-face"><use href="#jxs-r"/></svg><svg class="jx-sheen"><use href="#jxs-r"/></svg></div></div></div>
+<div class="jx-r jx-r--w"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-w"/></svg><svg style="--z:7"><use href="#jxs-w"/></svg><svg style="--z:6"><use href="#jxs-w"/></svg><svg style="--z:5"><use href="#jxs-w"/></svg><svg style="--z:4"><use href="#jxs-w"/></svg><svg style="--z:3"><use href="#jxs-w"/></svg><svg style="--z:2"><use href="#jxs-w"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-w"/></svg><svg class="jx-face"><use href="#jxs-w"/></svg><svg class="jx-sheen"><use href="#jxs-w"/></svg></div></div></div>
+<div class="jx-r jx-r--n"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-n"/></svg><svg style="--z:7"><use href="#jxs-n"/></svg><svg style="--z:6"><use href="#jxs-n"/></svg><svg style="--z:5"><use href="#jxs-n"/></svg><svg style="--z:4"><use href="#jxs-n"/></svg><svg style="--z:3"><use href="#jxs-n"/></svg><svg style="--z:2"><use href="#jxs-n"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-n"/></svg><svg class="jx-face"><use href="#jxs-n"/></svg><svg class="jx-sheen"><use href="#jxs-n"/></svg></div></div></div>
+</div></div></div>
+</div>
+
+<div class="jx-inner">
+<div class="jx-copy">
+<p class="jx-kicker"><span class="jx-dot"></span>Summer running camp &middot; Birmingham, AL</p>
+<h1 class="jx-title">Turn your athlete into a <span class="jx-accent">faster</span>, more confident runner.</h1>
+<p class="jx-lede">Coached training all summer for middle and high school runners of every level, from the 400 to the marathon.</p>
+<div class="jx-actions">
+<a class="jx-btn jx-btn--primary" href="/store">Register now <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
+</div>
+</div>
+<div class="jx-foot">
+<dl class="jx-stats">
+<div class="jx-stat"><dt>Athletes coached</dt><dd><span class="jx-num" style="--to:125">125</span>+</dd></div>
+<div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd><span class="jx-num" style="--to:90">90</span> sec</dd></div>
+<div class="jx-stat"><dt>Coached sessions</dt><dd><span class="jx-num" style="--to:19">19</span></dd></div>
+</dl>
+</div>
+</div>
+
+<div class="jx-cue" aria-hidden="true"><span></span>Scroll</div>
+</div>
+<div class="jx-sec jx-dark jx-included">
+<div class="jx-wrap">
+<div class="jx-head jx-rv">
+<div><p class="jx-eyebrow">The summer clinic</p><h2 class="jx-h2">What&rsquo;s <span class="jx-hl">included</span></h2></div>
+<p class="jx-p">Everything your athlete gets, from the first time trial to the last session of the summer.</p>
+</div>
+<ul class="jx-bento">
+<li class="jx-card jx-card--wide jx-rv">
+<div class="jx-sessions-top"><span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><p class="jx-big"><span class="jx-num" style="--to:19">19</span></p></div>
+<h3 class="jx-card-t">Structured training sessions</h3>
+<p class="jx-card-p">Each Wednesday and Friday from June 2nd to July 30th.</p>
+<div class="jx-meter" aria-hidden="true"><span></span></div>
+<p class="jx-meter-l" aria-hidden="true"><span>June 2</span><span>July 30</span></p>
+</li>
+<li class="jx-card jx-card--app jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><span class="jx-new">New</span>
+<h3 class="jx-card-t">The Jordan XC Clinic app</h3>
+<p class="jx-card-p">Daily workouts, run logging with coach feedback, and everything in one place.</p>
+<a class="jx-link" href="/our-new-app">See the app <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a>
+</li>
+<li class="jx-card jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg></span>
+<h3 class="jx-card-t">Educational lessons</h3>
+<p class="jx-card-p">Nutrition, pacing, race strategy, and guest speakers at every session.</p>
+</li>
+<li class="jx-card jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5v-4M10 2.5h4M18.5 6.5 20 5"/></svg></span>
+<h3 class="jx-card-t">Time trial tracking</h3>
+<p class="jx-card-p">Measurable improvement from day one to the last session.</p>
+</li>
+<li class="jx-card jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 4 5.5 2.5 10l3 1.5 1-2v11h11v-11l1 2 3-1.5L20 5.5l-4.5-2c-.5 1.5-1.8 2.5-3.5 2.5s-3-1-3.5-2.5z"/></svg></span>
+<h3 class="jx-card-t">Clinic T-shirt &amp; welcome packet</h3>
+<p class="jx-card-p">Your athlete hits the ground running from day one.</p>
+</li>
+<li class="jx-card jx-card--wide jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.5 5 7 4.5 7 6.5s3 2 5 2zm0 0c1.5-3.5 5-4 5-2s-3 2-5 2z"/></svg></span>
+<h3 class="jx-card-t">Exclusive sponsor discounts &amp; giveaways</h3>
+<ul class="jx-chips"><li>BODYARMOR</li><li>The Trak Shak</li><li>The Total Joint</li><li>and more</li></ul>
+<a class="jx-link" href="/sponsors">Our sponsors <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a>
+</li>
+<li class="jx-card jx-card--news jx-rv">
+<span class="jx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9h9M7.5 12.5h9M7.5 16h5"/></svg></span>
+<h3 class="jx-card-t">Weekly newsletter</h3>
+<p class="jx-card-p">Stay informed and connected all summer.</p>
+</li>
+</ul>
+</div>
+</div>
+
+<div class="jx-sec jx-light jx-results">
+<div class="jx-wrap">
+<div class="jx-res">
+<div class="jx-res-copy jx-rv">
+<p class="jx-eyebrow">Results</p>
+<h2 class="jx-h2">Our <span class="jx-hl">amazing</span> athletes</h2>
+<p class="jx-stat-big"><span class="jx-num" style="--to:125">125</span>+</p>
+<p class="jx-stat-cap">Happy athletes coached</p>
+<p class="jx-p">To mark each athlete&rsquo;s improvement over the summer, there is a 2-mile time trial at the second and last training session.</p>
+<a class="jx-link" href="/results">See every result <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a>
+</div>
+<figure class="jx-chart jx-rv" aria-labelledby="jx-chart-t">
+<figcaption><h3 class="jx-chart-t" id="jx-chart-t">Average 2-mile improvement</h3><p class="jx-chart-s">Time trial at the second and last session, each summer (minutes:seconds faster)</p></figcaption>
+<ol class="jx-bars">
+<li style="--v:70"><span class="jx-yr">2022<small>17 athletes</small></span><span class="jx-track"><span class="jx-bar"></span><b>1:10</b></span></li>
+<li style="--v:115"><span class="jx-yr">2023<small>13 athletes</small></span><span class="jx-track"><span class="jx-bar"></span><b>1:55</b></span></li>
+<li style="--v:82"><span class="jx-yr">2024<small>17 athletes</small></span><span class="jx-track"><span class="jx-bar"></span><b>1:22</b></span></li>
+<li style="--v:68"><span class="jx-yr">2025<small>20 athletes</small></span><span class="jx-track"><span class="jx-bar"></span><b>1:08</b></span></li>
+<li style="--v:85"><span class="jx-yr">2026<small>40 athletes</small></span><span class="jx-track"><span class="jx-bar"></span><b>1:25</b></span></li>
+</ol>
+<p class="jx-next"><span>2027</span> Your athlete&rsquo;s summer <a class="jx-link" href="/store">Register now <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a></p>
+</figure>
+</div>
+<div class="jx-press jx-rv">
+<div><p class="jx-eyebrow">As featured in</p><img src="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/bf5c9fae-0680-4d03-bc27-533166cbb788/BFFM+logo_Color+and+Grey.png" width="640" height="280" loading="lazy" decoding="async" alt="Bham Family Magazine"></div>
+<blockquote><p class="jx-press-q">&ldquo;Building strong relationships matters even more than the training. At the end of the day, my goal is for every athlete to show up excited and ready to have fun.&rdquo;</p><p class="jx-press-by">Will Jordan</p></blockquote>
+<a class="jx-link" href="https://bhamfamily.com/community/active-living/running-toward-confidence/" target="_blank" rel="noopener">Read the full article <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a>
+</div>
+</div>
+</div>
+
+<div class="jx-sec jx-dark jx-coaches">
+<div class="jx-wrap">
+<div class="jx-head jx-rv">
+<div><p class="jx-eyebrow">Your coaches</p><h2 class="jx-h2">Meet the <span class="jx-hl">coaches</span></h2></div>
+<p class="jx-p">Collegiate runners from Samford University and the University of North Alabama.</p>
+</div>
+<div class="jx-lead jx-rv">
+<div class="jx-photo"><img src="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/40b1e22a-1a07-498b-97b9-7594f27fc549/Untitled+design+%282%29.png?format=750w" srcset="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/40b1e22a-1a07-498b-97b9-7594f27fc549/Untitled+design+%282%29.png?format=500w 500w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/40b1e22a-1a07-498b-97b9-7594f27fc549/Untitled+design+%282%29.png?format=750w 750w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/40b1e22a-1a07-498b-97b9-7594f27fc549/Untitled+design+%282%29.png?format=1000w 1000w" sizes="(max-width:700px) 90vw, 40vw" width="1080" height="1350" loading="lazy" decoding="async" alt="Will Jordan"></div>
+<div>
+<p class="jx-role">Founder / Owner</p>
+<h3 class="jx-name">Will Jordan</h3>
+<p class="jx-p">The training leader is Will Jordan, a Vestavia Hills varsity graduate and a rising senior on the Samford University cross country and track team. This summer marks Will&rsquo;s 5th year leading his clinic, where he continues to bring a wealth of experience, energy, and passion to the athletes he coaches with a deep understanding of distance running and a commitment to helping young athletes improve both mentally and physically.</p>
+<p class="jx-pb-t">Personal bests</p>
+<ul class="jx-pbs"><li><span>1500m</span><b>3:57</b></li><li><span>3K</span><b>8:21</b></li><li><span>5K</span><b>14:34</b></li><li><span>8K XC</span><b>25:11</b></li></ul>
+</div>
+</div>
+<div class="jx-crew">
+<div class="jx-coach jx-rv">
+<div class="jx-photo"><img src="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/344645e5-6a63-44ab-9493-249be3c20b81/Untitled+design+%283%29.png?format=500w" srcset="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/344645e5-6a63-44ab-9493-249be3c20b81/Untitled+design+%283%29.png?format=300w 300w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/344645e5-6a63-44ab-9493-249be3c20b81/Untitled+design+%283%29.png?format=500w 500w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/344645e5-6a63-44ab-9493-249be3c20b81/Untitled+design+%283%29.png?format=750w 750w" sizes="(max-width:700px) 90vw, (max-width:1000px) 40vw, 240px" width="902" height="1128" loading="lazy" decoding="async" alt="Bela Doss"></div>
+<div>
+<p class="jx-role">Assistant coach</p>
+<h3 class="jx-name">Bela Doss</h3>
+<p class="jx-p">Bela is a junior on the cross country and track team at Samford University, a teammate of Will, and a Briarwood Christian School alum. She brings valuable collegiate racing experience, a strong work ethic, and a professional approach to training and development. She will be a great mentor for your athlete as they work to improve both their performance and mindset throughout the summer.</p>
+<p class="jx-pb-t">Personal bests</p>
+<ul class="jx-pbs"><li><span>5K</span><b>18:08</b></li><li><span>3K steeple</span><b>11:07</b></li><li><span>1500m</span><b>4:32</b></li><li><span>Mile</span><b>5:00</b></li><li><span>800m</span><b>2:15</b></li></ul>
+</div>
+</div>
+<div class="jx-coach jx-rv">
+<div class="jx-photo"><img src="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/738d00ea-bef9-4ac6-a0de-1c6cad00ac40/Untitled+design+%282%29.png?format=500w" srcset="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/738d00ea-bef9-4ac6-a0de-1c6cad00ac40/Untitled+design+%282%29.png?format=300w 300w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/738d00ea-bef9-4ac6-a0de-1c6cad00ac40/Untitled+design+%282%29.png?format=500w 500w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/738d00ea-bef9-4ac6-a0de-1c6cad00ac40/Untitled+design+%282%29.png?format=750w 750w" sizes="(max-width:700px) 90vw, (max-width:1000px) 40vw, 240px" width="778" height="973" loading="lazy" decoding="async" alt="Brody Ahlemeyer"></div>
+<div>
+<p class="jx-role">Assistant coach</p>
+<h3 class="jx-name">Brody Ahlemeyer</h3>
+<p class="jx-p">Brody brings a strong background in distance running along with a high level of professionalism, commitment, and attention to detail. He is a freshman cross country and track runner at the University of North Alabama. We&rsquo;re confident he will make a meaningful impact on your athlete through his knowledge, work ethic, and passion for the sport.</p>
+<p class="jx-pb-t">Personal bests</p>
+<ul class="jx-pbs"><li><span>5K</span><b>15:56</b></li><li><span>3200m</span><b>9:36</b></li><li><span>1600m</span><b>4:31</b></li></ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="jx-sec jx-light jx-reviews">
+<div class="jx-wrap">
+<div class="jx-head jx-rv">
+<div><p class="jx-eyebrow">Parent reviews</p><h2 class="jx-h2">What <span class="jx-hl">parents</span> say</h2></div>
+<a class="jx-link" href="https://g.page/r/CZ-fTVamqOb9EAI/review" target="_blank" rel="noopener">Leave us a Google review <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></a>
+</div>
+<ul class="jx-quotes">
+<li class="jx-quote jx-rv"><p class="jx-quote-p">&ldquo;Will had a great rapport with each athlete and was very personable, professional, and encouraging. Great leader and role model for these younger athletes.&rdquo;</p><p class="jx-who"><span aria-hidden="true">C</span>Catherine M.</p></li>
+<li class="jx-quote jx-rv"><p class="jx-quote-p">&ldquo;Your communication with runners and parents was wonderful! The weekly running plans were so helpful and allowed them to keep up with training even when they were not able to make practice.&rdquo;</p><p class="jx-who"><span aria-hidden="true">H</span>Heidi C.</p></li>
+<li class="jx-quote jx-rv"><p class="jx-quote-p">&ldquo;My son really enjoyed training for his 7th grade cross country season with Will. He improved his 2 mile time and is well prepared for his upcoming season.&rdquo;</p><p class="jx-who"><span aria-hidden="true">M</span>Melissa C.</p></li>
+</ul>
+</div>
+</div>
+
+<div class="jx-sec jx-mission">
+<div class="jx-mission-bg" aria-hidden="true"><img src="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/b6464747-38bd-4142-b535-388a31f98552/IMG_3778.JPEG?format=1500w" srcset="https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/b6464747-38bd-4142-b535-388a31f98552/IMG_3778.JPEG?format=1000w 1000w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/b6464747-38bd-4142-b535-388a31f98552/IMG_3778.JPEG?format=1500w 1500w, https://images.squarespace-cdn.com/content/v1/6984b64b3b7b13554eaf8b0f/b6464747-38bd-4142-b535-388a31f98552/IMG_3778.JPEG?format=2500w 2500w" sizes="100vw" width="4272" height="2848" loading="lazy" decoding="async" alt=""></div>
+<div class="jx-wrap">
+<blockquote class="jx-rv"><p class="jx-mq">It&rsquo;s about mentorship, discipline, and helping young athletes find <span class="jx-hl">joy</span> in the process.</p><p class="jx-mq-by">Jordan XC Clinic</p></blockquote>
+</div>
+</div>
+
+<div class="jx-sec jx-dark jx-cta">
+<div class="jx-wrap">
+<svg class="jx-mark" viewBox="0 0 928 540" aria-hidden="true" focusable="false"><use class="r" href="#jxs-r"/><use class="w" href="#jxs-w"/><use class="n" href="#jxs-n"/></svg>
+<p class="jx-eyebrow jx-rv">Summer 2027 &middot; June&nbsp;2 &ndash; July&nbsp;30</p>
+<h2 class="jx-h2 jx-rv">Ready to run <span class="jx-hl">faster</span>?</h2>
+<p class="jx-p jx-rv">19 coached sessions, the clinic app, and a summer of improvement you can measure.</p>
+<div class="jx-actions jx-rv">
+<a class="jx-btn jx-btn--primary" href="/store">Register now <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
+<a class="jx-btn jx-btn--ghost" href="/our-new-app">Get the app</a>
+</div>
+<p class="jx-small jx-rv">Questions? <a href="/faq">Read the FAQ</a></p>
+</div>
+</div>
+</div>
