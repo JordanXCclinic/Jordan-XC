@@ -5,6 +5,7 @@ import { Badge } from '../../../components/Badge';
 import { confirmDestructive } from '../../../lib/confirm';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { LinkedText } from '../../../components/LinkedText';
 import { AudiencePicker } from '../../../components/AudiencePicker';
 import { SwitchRow, TextField } from '../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../components/Screen';
@@ -150,6 +151,7 @@ export default function CoachAnnouncements() {
             value={body}
             onChangeText={setBody}
             placeholder="Heat index is climbing, so we are starting early. Same place."
+            hint="To add a link, paste the web address into the message. Families can tap it to open it."
             multiline
             required
           />
@@ -200,7 +202,7 @@ export default function CoachAnnouncements() {
                 />
               </View>
 
-              <Text style={styles.itemBody}>{item.body}</Text>
+              <LinkedText text={item.body} style={styles.itemBody} />
 
               <View style={styles.metaRow}>
                 <Text style={styles.meta}>

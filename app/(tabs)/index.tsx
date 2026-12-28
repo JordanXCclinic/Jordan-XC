@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge } from '../../components/Badge';
 import { Card } from '../../components/Card';
+import { LinkedText } from '../../components/LinkedText';
 import { Logo } from '../../components/Logo';
 import { PlanSearch } from '../../components/PlanSearch';
 import { Stripes } from '../../components/Stripes';
@@ -259,7 +260,7 @@ export default function Home() {
                 {formatRelative(item.published_at ?? item.created_at)}
               </Text>
             </View>
-            <Text style={styles.announcementBody}>{item.body}</Text>
+            <LinkedText text={item.body} style={styles.announcementBody} />
           </Card>
         ))
       )}
