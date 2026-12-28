@@ -10,6 +10,7 @@ import { AudiencePicker } from '../../../components/AudiencePicker';
 import { SwitchRow, TextField } from '../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../components/Screen';
 import { useAuth } from '../../../lib/auth';
+import { useDoneFlash } from '../../../lib/useDoneFlash';
 import { formatRelative } from '../../../lib/format';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
 import { ANNOUNCEMENT_COLUMNS,
@@ -36,7 +37,9 @@ export default function CoachAnnouncements() {
   const [audience, setAudience] = useState<Audience>('everyone');
   const [audienceAthlete, setAudienceAthlete] = useState<string | null>(null);
   const [pinned, setPinned] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [savingAs, setSavingAs] = useState<'draft' | 'publish' | null>(null);
+  const [published, flashPublished] = useDoneFlash();
+  const [drafted, flashDrafted] = useDoneFlash();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -82,7 +85,7 @@ export default function CoachAnnouncements() {
       return;
     }
 
-    setSaving(true);
+    setSavingAs(publish ? 'publish' : 'draft');
     setError(null);
 
     const { error: insertError } = await supabase.from('announcements').insert({
@@ -95,12 +98,14 @@ export default function CoachAnnouncements() {
       published_at: publish ? new Date().toISOString() : null,
     });
 
-    setSaving(false);
+    setSavingAs(null);
     if (insertError) {
       setError(insertError.message);
       return;
     }
 
+    if (publish) flashPublished();
+    else flashDrafted();
     setTitle('');
     setBody('');
     setAudience('everyone');
@@ -170,12 +175,19 @@ export default function CoachAnnouncements() {
           <Button
             label="Save draft"
             variant="secondary"
+            loading={savingAs === 'draft'}
+            disabled={savingAs === 'publish'}
+            done={drafted}
+            doneLabel="Draft saved"
             onPress={() => create(false)}
             style={styles.action}
           />
           <Button
             label="Publish"
-            loading={saving}
+            loading={savingAs === 'publish'}
+            disabled={savingAs === 'draft'}
+            done={published}
+            doneLabel="Published"
             onPress={() => create(true)}
             style={styles.action}
           />

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
 import { Card } from '../../../components/Card';
+import { LikeButton } from '../../../components/LikeButton';
 import { EmptyState, LoadingState, Screen } from '../../../components/Screen';
 import { headsUp, planDayFor, shiftDay, summarizeDay, type Assignment } from '../../../lib/activity';
 import { likedLine } from '../../../lib/likes';
@@ -400,17 +401,11 @@ export default function Activities() {
                 {enteredBy ? <Text style={styles.by}>Entered by {enteredBy}</Text> : null}
 
                 <View style={styles.actions}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: mine }}
+                  <LikeButton
+                    liked={mine}
                     accessibilityLabel={mine ? `Take back your like on ${name}’s run` : `Like ${name}’s run`}
-                    hitSlop={6}
                     onPress={() => void toggleLike(run.id)}
-                    style={({ pressed }) => [styles.like, mine && styles.likeOn, pressed && styles.pressed]}
-                  >
-                    <Ionicons name={mine ? 'thumbs-up' : 'thumbs-up-outline'} size={17} color={mine ? c.textInverse : c.primary} />
-                    <Text style={[styles.likeText, mine && styles.likeTextOn]}>{mine ? 'Liked' : 'Like'}</Text>
-                  </Pressable>
+                  />
                   <Text style={styles.likedBy} numberOfLines={2}>
                     {likedBy ?? ''}
                   </Text>
@@ -603,19 +598,6 @@ const makeStyles = (c: Palette) =>
       borderTopWidth: 1,
       borderTopColor: c.border,
     },
-    like: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.xs,
-      paddingHorizontal: spacing.md,
-      minHeight: 36,
-      borderRadius: radius.pill,
-      borderWidth: 1.5,
-      borderColor: c.primary,
-    },
-    likeOn: { backgroundColor: c.primary },
-    likeText: { ...type.label, color: c.primary },
-    likeTextOn: { color: c.textInverse },
     likedBy: { ...type.caption, color: c.textMuted, flex: 1, minWidth: 0 },
     profileLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
     profileLinkText: { ...type.label, color: c.primary },

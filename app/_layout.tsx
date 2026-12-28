@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Stack, router, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
+import { LaunchScreen } from '../components/LaunchScreen';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { UpdateBanner } from '../components/UpdateBanner';
 import { AppearanceProvider, useAppearance, useTheme } from '../lib/appearance';
@@ -196,27 +197,25 @@ function Shell() {
           <Stack.Screen name="post/[id]" options={{ ...header, title: '' }} />
         </Stack>
       </Gate>
+      {/* Last, so it covers the banners too until the app is ready. */}
+      <LaunchScreen />
     </>
   );
 }
 
 function Gate({ children }: { children: React.ReactNode }) {
-  const { loading } = useAuth();
   const c = useTheme();
 
-  const onLayout = useCallback(() => {
-    if (!loading) void SplashScreen.hideAsync();
-  }, [loading]);
-
-  // Belt and braces: if something goes wrong in the session lookup, the splash
-  // still comes down rather than leaving the app stuck on the logo.
+  // LaunchScreen takes the phone's splash down once it has drawn the same logo
+  // in its place. Belt and braces: if that never happens, the splash still
+  // comes down rather than leaving the app stuck on the logo.
   useEffect(() => {
     const timer = setTimeout(() => void SplashScreen.hideAsync(), 4000);
     return () => clearTimeout(timer);
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }} onLayout={onLayout}>
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       {children}
     </View>
   );

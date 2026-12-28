@@ -12,6 +12,7 @@ import { MapLink } from '../../../components/MapLink';
 import { DateTimeField } from '../../../components/DateTimeField';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../components/Screen';
 import { useAuth } from '../../../lib/auth';
+import { useDoneFlash } from '../../../lib/useDoneFlash';
 import { formatDayHeading, formatTime } from '../../../lib/format';
 import { asMapLink, looksLikeLink, openDirections } from '../../../lib/maps';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
@@ -51,6 +52,8 @@ export default function CoachPractices() {
   const [audience, setAudience] = useState<Audience>('clinic');
   const [audienceAthlete, setAudienceAthlete] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, flashSaved] = useDoneFlash();
+  const [savedLabel, setSavedLabel] = useState('Posted');
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -139,6 +142,8 @@ export default function CoachPractices() {
       return;
     }
 
+    setSavedLabel(editingId ? 'Saved' : 'Posted');
+    flashSaved();
     resetForm();
     await load();
   }
@@ -225,6 +230,8 @@ export default function CoachPractices() {
           label={editingId ? 'Save changes' : 'Post practice'}
           full
           loading={saving}
+          done={saved}
+          doneLabel={savedLabel}
           onPress={save}
           style={styles.submit}
         />

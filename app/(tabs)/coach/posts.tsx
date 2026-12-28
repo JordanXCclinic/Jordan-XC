@@ -12,6 +12,7 @@ import { useAuth } from '../../../lib/auth';
 import { formatDate } from '../../../lib/format';
 import { lessonCountLine, type LessonCounts } from '../../../lib/lessonCounts';
 import { isSupabaseConfigured, supabase } from '../../../lib/supabase';
+import { useDoneFlash } from '../../../lib/useDoneFlash';
 import { AUDIENCE_LABELS, POST_COLUMNS, type Audience, type Post } from '../../../lib/types';
 import { spacing, type, type Palette } from '../../../lib/theme';
 import { useTheme, useThemedStyles } from '../../../lib/appearance';
@@ -335,6 +336,7 @@ function PostForm({
   const styles = useThemedStyles(makeStyles);
   const [draft, setDraft] = useState<Draft>(initial);
   const [saving, setSaving] = useState(false);
+  const [saved, flashSaved] = useDoneFlash();
   const [error, setError] = useState<string | null>(null);
 
   const set = <K extends keyof Draft>(field: K) => (value: Draft[K]) =>
@@ -350,6 +352,7 @@ function PostForm({
     const problem = await action(draft);
     setSaving(false);
     if (problem) setError(problem);
+    else flashSaved();
   }
 
   return (
@@ -424,6 +427,8 @@ function PostForm({
         <Button
           label={submitLabel}
           loading={saving}
+          done={saved}
+          doneLabel={submitLabel === 'Publish' ? 'Published' : 'Saved'}
           onPress={() => void run(onSubmit)}
           style={styles.action}
         />

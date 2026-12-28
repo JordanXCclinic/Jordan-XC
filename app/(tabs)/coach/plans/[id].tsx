@@ -17,6 +17,7 @@ import { ChipSelect, SwitchRow, TextField } from '../../../../components/Field';
 import { WeekCalendar } from '../../../../components/WeekCalendar';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../../components/Screen';
 import { useAuth } from '../../../../lib/auth';
+import { useDoneFlash } from '../../../../lib/useDoneFlash';
 import { confirmDestructive } from '../../../../lib/confirm';
 import {
   PLAN_DAYS,
@@ -178,6 +179,8 @@ export default function PlanEditor() {
   const [sets, setSets] = useState<SetDraft[]>([blankSet(), blankSet()]);
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saved, flashSaved] = useDoneFlash();
+  const [savedLabel, setSavedLabel] = useState('Added');
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -511,6 +514,8 @@ export default function PlanEditor() {
         setError(restError.message);
         return;
       }
+      setSavedLabel(editingId ? 'Saved' : 'Added');
+      flashSaved();
       resetForm();
       await load();
       return;
@@ -658,6 +663,8 @@ export default function PlanEditor() {
       return;
     }
 
+    setSavedLabel(editingId ? 'Saved' : 'Added');
+    flashSaved();
     resetForm();
     await load();
   }
@@ -1301,6 +1308,8 @@ export default function PlanEditor() {
           label={editingId ? 'Save changes' : rest ? 'Add rest day' : race ? 'Add race' : 'Add workout'}
           full
           loading={saving}
+          done={saved}
+          doneLabel={savedLabel}
           onPress={addWorkout}
           style={styles.submit}
         />

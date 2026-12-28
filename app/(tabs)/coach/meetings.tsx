@@ -11,6 +11,7 @@ import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../compon
 import { SegmentedControl } from '../../../components/SegmentedControl';
 import { SharedEditor, SharedList, type EditorItem } from '../../../components/SharedItems';
 import { useAuth } from '../../../lib/auth';
+import { useDoneFlash } from '../../../lib/useDoneFlash';
 import { firstName, formatDayHeading, formatRelative, formatTime } from '../../../lib/format';
 import {
   addShared,
@@ -134,6 +135,7 @@ export default function CoachMeetings() {
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [posted, flashPosted] = useDoneFlash();
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -389,6 +391,7 @@ export default function CoachMeetings() {
     const sharedProblem = slotId ? await commitShared(slotId, openItems, []) : null;
     setSaving(false);
     setError(sharedProblem);
+    if (!sharedProblem) flashPosted();
 
     setNotes('');
     setOpenItems([]);
@@ -652,7 +655,15 @@ export default function CoachMeetings() {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <Button label="Post this time" full loading={saving} onPress={create} style={styles.submit} />
+          <Button
+            label="Post this time"
+            full
+            loading={saving}
+            done={posted}
+            doneLabel="Posted"
+            onPress={create}
+            style={styles.submit}
+          />
         </Card>
       )}
 

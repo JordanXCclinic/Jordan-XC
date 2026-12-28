@@ -21,6 +21,7 @@ import { round2, weekDays } from '../lib/mileage';
 import { formatRaceTime, heatAndHip, parseRaceTime, type RaceEvent } from '../lib/race';
 import { mondayOf, planDayToday } from '../lib/training';
 import { supabase } from '../lib/supabase';
+import { useDoneFlash } from '../lib/useDoneFlash';
 import { radius, spacing, type, type Palette } from '../lib/theme';
 import { useTheme, useThemedStyles } from '../lib/appearance';
 
@@ -163,6 +164,7 @@ export function WorkoutLogForm({
       : []
   );
   const [saving, setSaving] = useState(false);
+  const [saved, flashSaved] = useDoneFlash();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -283,7 +285,10 @@ export function WorkoutLogForm({
       setError(saveError.message);
       return;
     }
-    onSaved();
+    // Long enough to see the tick land before the sheet closes. Not cleared on
+    // close: the run is saved either way, and the list behind should show it.
+    flashSaved();
+    setTimeout(onSaved, 700);
   }
 
   async function remove() {
@@ -487,6 +492,7 @@ export function WorkoutLogForm({
         <Button
           label={entry ? 'Save changes' : 'Save'}
           loading={saving}
+          done={saved}
           disabled={deleting}
           onPress={save}
           style={styles.action}
