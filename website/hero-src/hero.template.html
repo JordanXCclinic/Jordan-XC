@@ -1,589 +1,167 @@
-<!--
-  Jordan XC Clinic: 3D homepage hero.
-  Paste all of this into ONE Code block at the top of the homepage.
-  The 3D logo shows on the live site; while editing, Squarespace may show the
-  flat logo instead. Text and links are plain HTML, so Google can read them.
--->
+<!-- Jordan XC Clinic homepage hero: 3D logo with studio lights. No scripts. -->
 <style>
-  /* Squarespace wraps a Code block in a section with padding; this section is all hero. */
-  .page-section:has(.jx-hero) { padding: 0 !important; min-height: 0 !important; }
-  .page-section:has(.jx-hero) .section-background { display: none !important; }
-  .page-section:has(.jx-hero) .content-wrapper { padding: 0 !important; max-width: none !important; }
-  .page-section:has(.jx-hero) .content-wrapper,
-  .page-section:has(.jx-hero) .content,
-  .page-section:has(.jx-hero) .fluid-engine,
-  .fe-block:has(.jx-hero),
-  .sqs-block:has(.jx-hero),
-  .sqs-block-content:has(.jx-hero) { overflow: visible !important; padding: 0 !important; }
-  body { overflow-x: clip; }
+.page-section:has(.jx-hero){padding:0!important;min-height:0!important}
+.page-section:has(.jx-hero) .section-background{display:none!important}
+.page-section:has(.jx-hero) .content-wrapper{padding:0!important;max-width:none!important}
+.page-section:has(.jx-hero) .content-wrapper,.page-section:has(.jx-hero) .content,.page-section:has(.jx-hero) .fluid-engine,.fe-block:has(.jx-hero),.sqs-block:has(.jx-hero),.sqs-block-content:has(.jx-hero){overflow:visible!important;padding:0!important}
+.fe-block:has(.jx-hero){grid-area:1/1/-1/-1!important}
+body{overflow-x:clip}
+#jx-hero{--jx-red:#c9102e;--jx-ink:#f5f7fb;--jx-muted:rgba(225,232,246,.74);--jx-head:0px;--jx-w:min(46vw,640px);--jx-step:calc(var(--jx-w)*.0055);position:relative;isolation:isolate;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);min-height:max(640px,min(100svh,940px));display:flex;flex-direction:column;color:var(--jx-ink);background:radial-gradient(60% 70% at 72% 42%,#1a428f 0%,rgba(17,47,112,.55) 38%,rgba(6,20,54,0) 72%),linear-gradient(180deg,#071739 0%,#050f29 62%,#030a1d 100%);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif;text-align:left}
+body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
+#jx-hero *,#jx-hero *::before,#jx-hero *::after{box-sizing:border-box}
+#jx-hero .jx-defs{position:absolute;width:0;height:0;overflow:hidden}
 
-  #jx-hero {
-    --jx-navy: #062a74;
-    --jx-red: #c9102e;
-    --jx-ink: #f5f7fb;
-    --jx-muted: rgba(225, 232, 246, 0.74);
-    --jx-layout: wide;
-    --jx-p: 0;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-    min-height: max(640px, min(100svh, 940px));
-    display: flex;
-    flex-direction: column;
-    color: var(--jx-ink);
-    background:
-      radial-gradient(60% 70% at 72% 40%, #1a428f 0%, rgba(17, 47, 112, 0.55) 38%, rgba(6, 20, 54, 0) 72%),
-      linear-gradient(180deg, #071739 0%, #050f29 62%, #030a1d 100%);
-    font-family: 'Epilogue', 'Helvetica Neue', Arial, sans-serif;
-    text-align: left;
-  }
-  #jx-hero *, #jx-hero *::before, #jx-hero *::after { box-sizing: border-box; }
+/* The studio: the logo's box, with its lights around it. */
+#jx-hero .jx-set{position:absolute;z-index:0;width:var(--jx-w);aspect-ratio:928/540;right:4vw;top:calc(50% + var(--jx-head)/2);transform:translateY(-50%);pointer-events:none}
+#jx-hero .jx-set>span{position:absolute;display:block}
+#jx-hero .jx-key{inset:-55% -40%;background:radial-gradient(closest-side,rgba(64,112,224,.55),rgba(26,66,143,.22) 55%,rgba(6,20,54,0));animation:jx-on 1.5s .1s both}
+#jx-hero .jx-beam{left:10%;width:80%;top:-130%;height:215%;background:linear-gradient(180deg,rgba(200,218,255,.2),rgba(200,218,255,.05) 60%,rgba(200,218,255,0) 90%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(30px);transform-origin:50% 0;animation:jx-on 1.5s .35s both,jx-beam 11s 1.9s ease-in-out infinite alternate}
+#jx-hero .jx-rim{top:-5%;width:62%;height:100%;filter:blur(8px)}
+#jx-hero .jx-rim--r{left:-22%;background:radial-gradient(closest-side,rgba(255,45,75,.38),rgba(255,45,75,0));animation:jx-on 1.5s .55s both,jx-breathe 7s 2s ease-in-out infinite alternate}
+#jx-hero .jx-rim--b{right:-24%;background:radial-gradient(closest-side,rgba(74,120,255,.45),rgba(74,120,255,0));animation:jx-on 1.5s .7s both,jx-breathe 8s 2.4s ease-in-out infinite alternate-reverse}
+#jx-hero .jx-floor{left:-80%;right:-80%;top:70%;height:90%;background:radial-gradient(50% 45% at 50% 22%,rgba(96,140,240,.26),rgba(96,140,240,0) 70%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%);animation:jx-on 1.5s .45s both}
+#jx-hero .jx-contact{left:4%;right:0;top:86%;height:12%;background:radial-gradient(closest-side,rgba(0,0,10,.6),rgba(0,0,10,0));filter:blur(5px);animation:jx-on 1.2s 1.2s both}
 
-  /* The studio: a pool of light on the floor and the backdrop behind the logo. */
-  #jx-hero .jx-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-  #jx-hero .jx-light {
-    position: absolute;
-    left: 42%; right: -6%; top: 58%; height: 46%;
-    background: radial-gradient(50% 42% at 50% 30%, rgba(160, 190, 255, 0.22), rgba(160, 190, 255, 0) 70%);
-    filter: blur(6px);
-    transform: translateY(calc(var(--jx-p) * 40px));
-  }
-  #jx-hero .jx-flat, #jx-hero .jx-canvas {
-    position: absolute;
-    transition: opacity 0.9s ease;
-  }
-  #jx-hero .jx-canvas { inset: 0; width: 100%; height: 100%; opacity: 0; }
-  #jx-hero .jx-flat {
-    width: min(48%, 640px);
-    right: 5%; top: calc(50% + var(--jx-head, 0px) / 2);
-    transform: translateY(-55%);
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 24px 30px rgba(0, 0, 0, 0.45));
-    /* The flat logo waits in case the 3D one arrives first, which it usually does. */
-    opacity: 0;
-    animation: jx-flat-in 0.8s ease 1.6s both;
-  }
-  @keyframes jx-flat-in { to { opacity: 1; } }
-  #jx-hero.jx-flat-now .jx-flat { animation-delay: 0s; }
-  #jx-hero.jx-ready .jx-canvas { opacity: 1; }
-  #jx-hero.jx-ready .jx-flat { opacity: 0; animation: none; }
+/* The logo in 3D: each runner is a stack of thin slices, so it has real depth. */
+#jx-hero .jx-scene{position:absolute;inset:0;perspective:calc(var(--jx-w)*2.6);perspective-origin:50% 38%}
+#jx-hero .jx-turn,#jx-hero .jx-logo,#jx-hero .jx-r,#jx-hero .jx-in,#jx-hero .jx-bob{position:absolute;inset:0;transform-style:preserve-3d}
+#jx-hero .jx-logo{transform:rotateX(5deg) rotateY(20deg);animation:jx-sway 10s ease-in-out infinite alternate}
+#jx-hero .jx-scene svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible}
+#jx-hero .jx-wall{fill:#000;stroke:#000;stroke-width:16;opacity:.3;filter:blur(calc(var(--jx-w)*.016));transform:translate3d(5%,7%,calc(var(--jx-w)*-.24)) scale(1.04);animation:jx-fade 1.2s 1.3s both}
+#jx-hero .jx-r--n{--side:#1a47b0;translate:0 0 calc(var(--jx-w)*.05)}
+#jx-hero .jx-r--w{--side:#1a47b0}
+#jx-hero .jx-r--r{--side:#c8102e;translate:0 0 calc(var(--jx-w)*-.05)}
+#jx-hero .jx-bob svg{fill:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));transform:translateZ(calc(var(--z,0)*var(--jx-step)*-1))}
+#jx-hero .jx-r--w .jx-bob svg{stroke:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));stroke-width:16;stroke-linejoin:round}
+#jx-hero .jx-r .jx-bob .jx-lip{fill:color-mix(in srgb,var(--side),#fff 35%);stroke:color-mix(in srgb,var(--side),#fff 35%)}
+#jx-hero .jx-bob .jx-face{--z:0}
+#jx-hero .jx-r--n .jx-face{fill:url(#jxg-n)}
+#jx-hero .jx-r--r .jx-face{fill:url(#jxg-r)}
+#jx-hero .jx-r--w .jx-bob .jx-face{fill:url(#jxg-w);stroke:#0b2f86;paint-order:stroke}
+#jx-hero .jx-r .jx-bob .jx-sheen{fill:url(#jxg-s);stroke:none;transform:translateZ(1px)}
+#jx-hero .jx-in{animation:jx-in 1.7s cubic-bezier(.16,1,.3,1) both}
+#jx-hero .jx-r--n .jx-in{animation-delay:.2s}
+#jx-hero .jx-r--w .jx-in{animation-delay:.36s}
+#jx-hero .jx-r--r .jx-in{animation-delay:.52s}
+#jx-hero .jx-bob{animation:jx-bob 2.6s ease-in-out infinite alternate}
+#jx-hero .jx-r--w .jx-bob{animation-delay:-.9s}
+#jx-hero .jx-r--r .jx-bob{animation-delay:-1.7s}
+@keyframes jx-on{0%{opacity:0}10%{opacity:.7}16%{opacity:.15}26%{opacity:.95}34%{opacity:.45}100%{opacity:1}}
+@keyframes jx-fade{from{opacity:0}}
+@keyframes jx-beam{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes jx-breathe{to{opacity:.55;transform:scale(1.08)}}
+@keyframes jx-sway{from{transform:rotateX(4deg) rotateY(14deg)}to{transform:rotateX(7deg) rotateY(26deg)}}
+@keyframes jx-in{from{transform:translate3d(-150%,0,0) rotateZ(-14deg)}}
+@keyframes jx-bob{from{transform:translate3d(0,calc(var(--jx-w)*-.007),0)}to{transform:translate3d(0,calc(var(--jx-w)*.007),0)}}
 
-  /* Copy over the left of the stage, with the stats along the bottom. */
-  #jx-hero .jx-inner {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: clamp(28px, 5vh, 56px);
-    width: min(1240px, 100%);
-    margin: 0 auto;
-    padding: calc(var(--jx-head, 0px) + clamp(56px, 8vh, 110px)) clamp(22px, 5vw, 64px) clamp(48px, 8vh, 88px);
-  }
-  #jx-hero .jx-inner::before {
-    content: '';
-    position: absolute;
-    inset: 0 -40vw 0 -40vw;
-    z-index: -1;
-    background: linear-gradient(90deg, rgba(3, 10, 29, 0.78) 0%, rgba(3, 10, 29, 0.35) 38%, rgba(3, 10, 29, 0) 58%);
-  }
-  #jx-hero .jx-copy {
-    max-width: 600px;
-    transform: translateY(calc(var(--jx-p) * -70px));
-    opacity: calc(1 - var(--jx-p) * 1.4);
-  }
-  #jx-hero .jx-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 18px;
-    padding: 7px 14px 7px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(6px);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--jx-ink);
-  }
-  #jx-hero .jx-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--jx-red);
-    box-shadow: 0 0 0 4px rgba(201, 16, 46, 0.25);
-  }
-  #jx-hero .jx-title {
-    margin: 0;
-    font-family: 'Anton', 'Oswald', Impact, sans-serif;
-    font-weight: 400;
-    font-size: clamp(40px, 4.5vw, 70px);
-    line-height: 1.02;
-    letter-spacing: 0.005em;
-    text-transform: uppercase;
-    color: #fff;
-    text-wrap: balance;
-  }
-  #jx-hero .jx-accent {
-    color: transparent;
-    background: linear-gradient(100deg, #ff4d63 0%, var(--jx-red) 45%, #ff7a8a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-  #jx-hero .jx-lede {
-    margin: 20px 0 0;
-    max-width: 470px;
-    font-size: clamp(16px, 1.25vw, 19px);
-    line-height: 1.55;
-    color: var(--jx-muted);
-  }
-  #jx-hero .jx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-  #jx-hero .jx-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 26px;
-    border-radius: 999px;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-decoration: none !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-  }
-  #jx-hero .jx-btn svg { width: 18px; height: 18px; transition: transform 0.2s ease; }
-  #jx-hero .jx-btn--primary {
-    color: #fff !important;
-    background: var(--jx-red);
-    box-shadow: 0 10px 30px rgba(201, 16, 46, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  }
-  #jx-hero .jx-btn--primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(201, 16, 46, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-  #jx-hero .jx-btn--primary:hover svg { transform: translateX(3px); }
-  #jx-hero .jx-btn--ghost {
-    color: #fff !important;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    background: rgba(255, 255, 255, 0.04);
-  }
-  #jx-hero .jx-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
-  #jx-hero .jx-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Words and buttons. */
+#jx-hero .jx-inner{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,5vh,56px);width:min(1240px,100%);margin:0 auto;padding:calc(var(--jx-head) + clamp(56px,8vh,110px)) clamp(22px,5vw,64px) clamp(48px,8vh,88px)}
+#jx-hero .jx-inner::before{content:'';position:absolute;inset:0 -40vw;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(3,10,29,.78) 0%,rgba(3,10,29,.35) 38%,rgba(3,10,29,0) 58%)}
+#jx-hero .jx-copy{max-width:600px}
+#jx-hero .jx-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px!important;padding:7px 14px 7px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--jx-ink)!important}
+#jx-hero .jx-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--jx-red);box-shadow:0 0 0 4px rgba(201,16,46,.25)}
+#jx-hero .jx-title{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-weight:400!important;font-size:clamp(40px,4.5vw,70px)!important;line-height:1.02!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important;text-wrap:balance}
+#jx-hero .jx-accent{color:transparent!important;background:linear-gradient(100deg,#ff4d63 0%,var(--jx-red) 45%,#ff7a8a 100%);-webkit-background-clip:text;background-clip:text}
+#jx-hero .jx-lede{margin:20px 0 0!important;max-width:470px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:clamp(16px,1.25vw,19px)!important;line-height:1.55!important;color:var(--jx-muted)!important}
+#jx-hero .jx-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+#jx-hero .jx-btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important;line-height:1!important;text-decoration:none!important;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+#jx-hero .jx-btn svg{width:18px;height:18px;transition:transform .2s ease}
+#jx-hero .jx-btn--primary{color:#fff!important;background:var(--jx-red);box-shadow:0 10px 30px rgba(201,16,46,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-hero .jx-btn--primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(201,16,46,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-hero .jx-btn--primary:hover svg{transform:translateX(3px)}
+#jx-hero .jx-btn--ghost{color:#fff!important;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.04)}
+#jx-hero .jx-btn--ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+#jx-hero .jx-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#jx-hero .jx-stats{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0!important}
+#jx-hero .jx-stat{display:flex;flex-direction:column-reverse;gap:4px;padding-left:16px;border-left:2px solid rgba(255,255,255,.18)}
+#jx-hero .jx-stat:first-child{border-left-color:var(--jx-red)}
+#jx-hero .jx-stat dd{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-size:clamp(30px,3vw,42px)!important;line-height:1!important;color:#fff!important}
+#jx-hero .jx-stat dt{margin:0!important;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;line-height:1.3!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--jx-muted)!important}
+#jx-hero .jx-cue{position:absolute;left:50%;bottom:22px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--jx-muted);pointer-events:none}
+#jx-hero .jx-cue span{width:1px;height:34px;background:linear-gradient(rgba(255,255,255,0),#fff);animation:jx-cue 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes jx-cue{0%{transform:scaleY(0);opacity:0}40%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1) translateY(12px);opacity:0}}
+#jx-hero .jx-kicker,#jx-hero .jx-title,#jx-hero .jx-lede,#jx-hero .jx-actions,#jx-hero .jx-stats{animation:jx-rise .9s cubic-bezier(.2,.7,.2,1) both}
+#jx-hero .jx-title{animation-delay:.08s}
+#jx-hero .jx-lede{animation-delay:.2s}
+#jx-hero .jx-actions{animation-delay:.3s}
+#jx-hero .jx-stats{animation-delay:.45s}
+@keyframes jx-rise{from{opacity:0;translate:0 26px}}
 
-  #jx-hero .jx-foot {
-    transform: translateY(calc(var(--jx-p) * -30px));
-    opacity: calc(1 - var(--jx-p) * 1.6);
-  }
-  #jx-hero .jx-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 44px;
-    margin: 0;
-  }
-  #jx-hero .jx-stat { display: flex; flex-direction: column-reverse; gap: 4px; padding-left: 16px; border-left: 2px solid rgba(255, 255, 255, 0.18); }
-  #jx-hero .jx-stat:first-child { border-left-color: var(--jx-red); }
-  #jx-hero .jx-stat dd {
-    margin: 0;
-    font-family: 'Anton', 'Oswald', Impact, sans-serif;
-    font-size: clamp(30px, 3vw, 42px);
-    line-height: 1;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-  }
-  #jx-hero .jx-stat dt { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--jx-muted); }
+/* Phones and narrow windows: logo on top, words underneath. */
+@media (max-width:900px),(max-aspect-ratio:5/4){
+#jx-hero{--jx-w:min(88vw,520px);min-height:max(720px,100svh)}
+#jx-hero .jx-set{right:auto;left:50%;top:calc(var(--jx-head) + (40svh - var(--jx-w)*.582)/2);transform:translateX(-50%)}
+#jx-hero .jx-inner{justify-content:flex-end;padding-top:calc(var(--jx-head) + 40svh);gap:30px}
+#jx-hero .jx-inner::before{background:linear-gradient(180deg,rgba(3,10,29,0) 30%,rgba(3,10,29,.7) 60%)}
+#jx-hero .jx-kicker{font-size:11px!important;letter-spacing:.08em!important}
+#jx-hero .jx-stats{gap:12px 26px}
+#jx-hero .jx-stat dd{font-size:30px!important}
+#jx-hero .jx-stat dt{font-size:11px!important}
+#jx-hero .jx-cue{display:none}
+}
+@media (max-width:767px){body.tweak-transparent-header #jx-hero{--jx-head:calc(36px + 12vw)}}
+@media (max-width:480px){#jx-hero .jx-actions .jx-btn{flex:1 1 100%;justify-content:center}}
 
-  #jx-hero .jx-cue {
-    position: absolute;
-    left: 50%; bottom: 22px;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    transform: translateX(-50%);
-    font-size: 11px;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--jx-muted);
-    opacity: calc(1 - var(--jx-p) * 4);
-  }
-  #jx-hero .jx-cue span { width: 1px; height: 34px; background: linear-gradient(rgba(255,255,255,0), #fff); animation: jx-cue 1.8s ease-in-out infinite; transform-origin: top; }
-  @keyframes jx-cue { 0% { transform: scaleY(0); opacity: 0; } 40% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1) translateY(12px); opacity: 0; } }
+/* Scrolling: the runners pull apart and race ahead (browsers that support it). */
+@supports (animation-timeline:scroll()){
+#jx-hero .jx-turn{animation:jx-turn linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--n{animation:jx-run-n linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--w{animation:jx-run-w linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--r{animation:jx-run-r linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-cue{animation:jx-gone linear both;animation-timeline:scroll(root);animation-range:0 25vh}
+@media (min-width:901px) and (min-aspect-ratio:5/4){
+#jx-hero .jx-copy{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 85vh}
+#jx-hero .jx-foot{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 70vh}
+}
+}
+@keyframes jx-turn{to{transform:translateY(-6%) rotateY(18deg) scale(1.14)}}
+@keyframes jx-run-n{to{transform:translate3d(calc(var(--jx-w)*.34),0,calc(var(--jx-w)*.1))}}
+@keyframes jx-run-w{to{transform:translate3d(calc(var(--jx-w)*.21),0,calc(var(--jx-w)*.01))}}
+@keyframes jx-run-r{to{transform:translate3d(calc(var(--jx-w)*.1),0,calc(var(--jx-w)*-.08))}}
+@keyframes jx-up{to{opacity:0;transform:translateY(-70px)}}
+@keyframes jx-gone{to{opacity:0}}
 
-  /* Words arrive one after another as the page opens. */
-  #jx-hero .jx-kicker, #jx-hero .jx-title, #jx-hero .jx-lede, #jx-hero .jx-actions, #jx-hero .jx-stats { animation: jx-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  #jx-hero .jx-title { animation-delay: 0.08s; }
-  #jx-hero .jx-lede { animation-delay: 0.2s; }
-  #jx-hero .jx-actions { animation-delay: 0.3s; }
-  #jx-hero .jx-stats { animation-delay: 0.45s; }
-  @keyframes jx-rise { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
-
-  /* Phones and narrow windows: the logo on top, the words below it. */
-  @media (max-width: 900px), (max-aspect-ratio: 5/4) {
-    #jx-hero { --jx-layout: tall; min-height: max(720px, 100svh); }
-    #jx-hero .jx-inner { justify-content: flex-end; padding-top: calc(var(--jx-head, 0px) + 40svh); gap: 30px; }
-    #jx-hero .jx-inner::before { background: linear-gradient(180deg, rgba(3, 10, 29, 0) 30%, rgba(3, 10, 29, 0.7) 60%); }
-    #jx-hero .jx-flat { width: 86%; right: 7%; top: calc(var(--jx-head, 0px) + 7svh); transform: none; }
-    #jx-hero .jx-light { left: 0; right: 0; top: 30%; height: 26%; }
-    #jx-hero .jx-stats { gap: 12px 26px; }
-    #jx-hero .jx-kicker { font-size: 11px !important; letter-spacing: 0.08em !important; }
-    #jx-hero .jx-stat dd { font-size: 30px; }
-    #jx-hero .jx-stat dt { font-size: 11px; }
-    #jx-hero .jx-cue { display: none; }
-    /* On a phone the words are still being read while scrolling, so they stay put. */
-    #jx-hero .jx-copy, #jx-hero .jx-foot { transform: none; opacity: 1; }
-  }
-  @media (max-width: 480px) {
-    #jx-hero .jx-actions .jx-btn { flex: 1 1 100%; justify-content: center; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    #jx-hero .jx-kicker, #jx-hero .jx-title, #jx-hero .jx-lede, #jx-hero .jx-actions, #jx-hero .jx-stats, #jx-hero .jx-cue span { animation: none; }
-    #jx-hero .jx-copy, #jx-hero .jx-foot, #jx-hero .jx-light { transform: none; }
-  }
+@media (prefers-reduced-motion:reduce){
+#jx-hero *,#jx-hero *::before{animation:none!important}
+#jx-hero .jx-sheen{display:none}
+}
 </style>
 
-<div class="jx-hero" id="jx-hero" data-jx-hero>
-  <div class="jx-stage" aria-hidden="true">
-    <div class="jx-light"></div>
-    <svg class="jx-flat" viewBox="0 0 928 540" focusable="false">
-{{SVG_PATHS}}
-    </svg>
-    <canvas class="jx-canvas"></canvas>
-  </div>
+<div class="jx-hero" id="jx-hero">
+<svg class="jx-defs" aria-hidden="true" focusable="false">
+{{SYMBOLS}}
+<linearGradient id="jxg-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f03653"/><stop offset=".45" stop-color="#cc1230"/><stop offset="1" stop-color="#8c0a21"/></linearGradient>
+<linearGradient id="jxg-n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b62d6"/><stop offset=".45" stop-color="#0d3290"/><stop offset="1" stop-color="#061d57"/></linearGradient>
+<linearGradient id="jxg-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f9"/><stop offset="1" stop-color="#c7d1e5"/></linearGradient>
+<linearGradient id="jxg-s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="110"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-500 -150;1150 300;1150 300" keyTimes="0;.4;1" dur="7s" begin="1.8s" repeatCount="indefinite"/></linearGradient>
+</svg>
 
-  <div class="jx-inner">
-    <div class="jx-copy">
-      <p class="jx-kicker"><span class="jx-dot"></span>Summer running camp &middot; Birmingham, AL</p>
-      <h1 class="jx-title">Turn your athlete into a <span class="jx-accent">faster</span>, more confident runner.</h1>
-      <p class="jx-lede">Coached training all summer for middle and high school runners of every level, from the 400 to the marathon.</p>
-      <div class="jx-actions">
-        <a class="jx-btn jx-btn--primary" href="/store">Register now
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        <a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
-      </div>
-    </div>
-
-    <div class="jx-foot">
-    <dl class="jx-stats">
-      <div class="jx-stat"><dt>Athletes coached</dt><dd data-count="125" data-suffix="+">125+</dd></div>
-      <div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd data-count="90" data-suffix=" sec">90 sec</dd></div>
-      <div class="jx-stat"><dt>Coached sessions</dt><dd data-count="19">19</dd></div>
-    </dl>
-    </div>
-  </div>
-
-  <div class="jx-cue" aria-hidden="true"><span></span>Scroll</div>
+<div class="jx-set" aria-hidden="true">
+<span class="jx-key"></span><span class="jx-beam"></span><span class="jx-rim jx-rim--r"></span><span class="jx-rim jx-rim--b"></span><span class="jx-floor"></span><span class="jx-contact"></span>
+<div class="jx-scene"><div class="jx-turn"><div class="jx-logo">
+<svg class="jx-wall"><use href="#jxs-r"/><use href="#jxs-w"/><use href="#jxs-n"/></svg>
+{{RUNNERS}}
+</div></div></div>
 </div>
 
+<div class="jx-inner">
+<div class="jx-copy">
+<p class="jx-kicker"><span class="jx-dot"></span>Summer running camp &middot; Birmingham, AL</p>
+<h1 class="jx-title">Turn your athlete into a <span class="jx-accent">faster</span>, more confident runner.</h1>
+<p class="jx-lede">Coached training all summer for middle and high school runners of every level, from the 400 to the marathon.</p>
+<div class="jx-actions">
+<a class="jx-btn jx-btn--primary" href="/store">Register now <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
+</div>
+</div>
+<div class="jx-foot">
+<dl class="jx-stats">
+<div class="jx-stat"><dt>Athletes coached</dt><dd>125+</dd></div>
+<div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd>90 sec</dd></div>
+<div class="jx-stat"><dt>Coached sessions</dt><dd>19</dd></div>
+</dl>
+</div>
+</div>
 
-<script type="module">
-  const THREE_URL = '{{THREE_URL}}';
-  const hero = document.querySelector('[data-jx-hero]');
-  if (hero && !hero.dataset.jxStarted) {
-    hero.dataset.jxStarted = '1';
-    start(hero).catch((error) => {
-      hero.classList.add('jx-flat-now');
-      console.warn('Jordan XC hero is showing the flat logo:', error);
-    });
-  }
-
-  async function start(hero) {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fit = () => fullWidth(hero);
-    fit();
-    addEventListener('resize', fit);
-    document.fonts?.ready.then(fit);
-    countUp(hero, reduce);
-
-    const probe = document.createElement('canvas');
-    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { hero.classList.add('jx-flat-now'); return; }
-
-    const THREE = await import(THREE_URL);
-    const canvas = hero.querySelector('.jx-canvas');
-    const small = Math.min(innerWidth, innerHeight) < 600;
-
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 2));
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.VSMShadowMap;
-
-    const scene = new THREE.Scene();
-    scene.environment = studio(THREE, renderer);
-    scene.environmentIntensity = 0.9;
-
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    const CAMERA = new THREE.Vector3(0, 0.9, 16);
-
-    // Materials: glossy enamel runners and a polished navy outline.
-    const enamel = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, ...extra });
-    const mats = {
-      red: enamel(0xc9102e, { roughness: 0.32 }),
-      white: enamel(0xffffff, { roughness: 0.3, clearcoat: 0.85 }),
-      ring: enamel(0x0a2d7c, { roughness: 0.2, metalness: 0.45, clearcoat: 0.6 }),
-      navy: enamel(0x082a76, { roughness: 0.28, metalness: 0.1 }),
-    };
-
-    const paths = {};
-    hero.querySelectorAll('.jx-flat path').forEach((p) => (paths[p.dataset.part] = p.getAttribute('d')));
-
-    // The three runners, each its own piece so they can move apart. Leader first.
-    const rig = new THREE.Group();
-    const logo = new THREE.Group();
-    rig.add(logo);
-    scene.add(rig);
-    const runners = [
-      { parts: [['navy', 0.3]], z: 0.5, run: 3.4, spread: 0.9, delay: 0 },
-      { parts: [['ring', 0.4], ['white', 0.3]], z: 0, run: 2.2, spread: 0.1, delay: 0.12 },
-      { parts: [['red', 0.3]], z: -0.5, run: 1.2, spread: -0.7, delay: 0.24 },
-    ].map((runner) => {
-      const group = new THREE.Group();
-      const geos = runner.parts.map(([part, depth]) => [part, extrude(THREE, paths[part], depth)]);
-      const box = new THREE.Box3();
-      geos.forEach(([, g]) => { g.computeBoundingBox(); box.union(g.boundingBox); });
-      const centre = box.getCenter(new THREE.Vector3());
-      geos.forEach(([part, g]) => {
-        g.translate(-centre.x, -centre.y, 0);
-        const mesh = new THREE.Mesh(g, mats[part]);
-        mesh.castShadow = true;
-        group.add(mesh);
-      });
-      logo.add(group);
-      return { ...runner, group, base: new THREE.Vector3(centre.x, centre.y, runner.z) };
-    });
-
-    // Shadow catchers: a floor and the studio wall behind.
-    const catcher = (opacity) => new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity }));
-    const floor = catcher(0.42);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -2.62;
-    floor.receiveShadow = true;
-    const wall = catcher(0.22);
-    wall.position.z = -2.4;
-    wall.receiveShadow = true;
-    rig.add(floor, wall);
-
-    // Studio lights: a soft key from high front-left, red and blue rims behind.
-    const key = new THREE.SpotLight(0xffffff, 0, 0, 0.46, 0.9, 2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
-    key.shadow.radius = 10;
-    key.shadow.blurSamples = 16;
-    key.shadow.bias = -0.0004;
-    key.shadow.camera.near = 2;
-    key.shadow.camera.far = 60;
-    const rimRed = new THREE.SpotLight(0xff2d4b, 0, 0, 0.6, 1, 2);
-    const rimBlue = new THREE.SpotLight(0x4a78ff, 0, 0, 0.6, 1, 2);
-    [key, rimRed, rimBlue].forEach((light) => { scene.add(light, light.target); light.target.position.copy(rig.position); });
-    const fill = new THREE.HemisphereLight(0xbfd3ff, 0x0a1430, 0.35);
-    scene.add(fill);
-
-    let scale = 1;
-    function layout() {
-      const w = hero.clientWidth, h = hero.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.position.copy(CAMERA);
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      const tall = getComputedStyle(hero).getPropertyValue('--jx-layout').trim() === 'tall';
-      const vh = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * CAMERA.z;
-      const vw = vh * camera.aspect;
-      const perPx = vh / h;
-      const head = parseFloat(getComputedStyle(hero).getPropertyValue('--jx-head')) || 0;
-      if (tall) {
-        // The logo fills the space between the header and the words.
-        const top = parseFloat(getComputedStyle(hero.querySelector('.jx-inner')).paddingTop) || h * 0.44;
-        const room = Math.max(top - head, h * 0.25);
-        scale = Math.min((vw * 0.88) / 9.3, (room * 0.8 * perPx) / 5.4);
-        rig.position.set(0, (h / 2 - head - room * 0.5) * perPx, 0);
-      } else {
-        const room = h - head;
-        scale = Math.min((vw * 0.47) / 9.3, (room * 0.58 * perPx) / 5.4);
-        rig.position.set(vw * 0.205, vh * 0.02 - head * 0.5 * perPx, 0);
-      }
-      rig.scale.setScalar(scale);
-    }
-    layout();
-    // With reduced motion the logo sits still, so it is drawn only when the size changes.
-    const relayout = () => { layout(); if (reduce) requestAnimationFrame(frame); };
-    new ResizeObserver(relayout).observe(hero);
-    addEventListener('resize', relayout);
-    document.fonts?.ready.then(relayout);
-
-    // Where the reader is: pointer for a little parallax, scroll for the exit.
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    if (!reduce) {
-      hero.addEventListener('pointermove', (event) => {
-        const r = hero.getBoundingClientRect();
-        pointer.tx = ((event.clientX - r.left) / r.width) * 2 - 1;
-        pointer.ty = ((event.clientY - r.top) / r.height) * 2 - 1;
-      });
-      hero.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; });
-    }
-    const progress = () => {
-      if (reduce) return 0;
-      const r = hero.getBoundingClientRect();
-      return Math.min(1, Math.max(0, -r.top / (r.height * 0.85)));
-    };
-
-    const clamp01 = (v) => Math.min(1, Math.max(0, v));
-    const outExpo = (v) => (v >= 1 ? 1 : 1 - Math.pow(2, -10 * v));
-    const inOut = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
-    const tmp = new THREE.Vector3();
-
-    // The entrance runs on the clock, so a slow phone sees it at the same pace.
-    let introStart = null;
-    let last = performance.now();
-    let running = false;
-    let ready = false;
-
-    function frame(now) {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      if (introStart === null) introStart = now;
-      const intro = reduce ? 10 : (now - introStart) / 1000;
-      const t = now / 1000;
-      const p = inOut(progress());
-      hero.style.setProperty('--jx-p', p.toFixed(4));
-
-      pointer.x += (pointer.tx - pointer.x) * 0.05;
-      pointer.y += (pointer.ty - pointer.y) * 0.05;
-      const still = reduce ? 0 : 1;
-
-      runners.forEach((r, i) => {
-        const k = outExpo(clamp01((intro - r.delay) / 1.5));
-        r.group.position.set(
-          r.base.x - (1 - k) * 11 + p * r.run,
-          r.base.y + still * Math.sin(t * 2.4 + i * 1.7) * 0.025,
-          r.base.z + p * r.spread
-        );
-        r.group.rotation.z = (1 - k) * -0.22;
-      });
-      logo.rotation.y = -0.42 + still * Math.sin(t * 0.35) * 0.09 + pointer.x * 0.16 - p * 0.55;
-      logo.rotation.x = pointer.y * 0.06;
-      logo.position.y = still * Math.sin(t * 0.9) * 0.05;
-
-      // Lights come up like a studio switching on, and the key drifts so
-      // highlights travel across the glossy edges.
-      const on = reduce ? 1 : clamp01(intro / 1.3);
-      const s = scale;
-      const sweep = still * Math.sin(t * 0.3) * 0.9;
-      key.intensity = 640 * s * s * on;
-      key.position.copy(rig.position).add(tmp.set((-6 + sweep * 2) * s, 9 * s, 11 * s));
-      rimRed.intensity = 200 * s * s * on * (1 + p * 0.3);
-      rimRed.position.copy(rig.position).add(tmp.set(-8 * s, 3 * s, -5 * s));
-      rimBlue.intensity = 220 * s * s * on * (1 + p * 0.3);
-      rimBlue.position.copy(rig.position).add(tmp.set(8 * s, 4 * s, -4 * s));
-      [key, rimRed, rimBlue].forEach((light) => light.target.position.copy(rig.position));
-      camera.position.set(CAMERA.x, CAMERA.y, CAMERA.z - p * 2.2);
-
-      renderer.render(scene, camera);
-      if (!ready) { ready = true; hero.classList.add('jx-ready'); }
-      if (running) requestAnimationFrame(frame);
-    }
-
-    function setRunning(on) {
-      if (on === running) return;
-      running = on;
-      if (on) { last = performance.now(); requestAnimationFrame(frame); }
-    }
-    canvas.addEventListener('webglcontextlost', () => { hero.classList.remove('jx-ready'); setRunning(false); });
-    if (reduce) { requestAnimationFrame(frame); return; }
-    let inView = true;
-    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; setRunning(inView && !document.hidden); }).observe(hero);
-    document.addEventListener('visibilitychange', () => setRunning(inView && !document.hidden));
-    setRunning(true);
-  }
-
-  // A soft studio to reflect in: a dark room with big softboxes.
-  function studio(THREE, renderer) {
-    const room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), new THREE.MeshBasicMaterial({ color: 0x0a1530, side: THREE.BackSide })));
-    const box = (w, h, color, power, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
-      m.position.set(x, y, z);
-      m.lookAt(0, 0, 0);
-      room.add(m);
-    };
-    box(12, 5, 0xffffff, 5, 0, 11, 3);
-    box(3, 14, 0xffffff, 3.5, -11, 1, 4);
-    box(3, 14, 0xdbe5ff, 2.5, 11, 1, -1);
-    box(10, 3, 0xffffff, 1.2, 0, -3, 11);
-    box(4, 9, 0xff4a62, 2.2, -8, 2, -11);
-    box(4, 9, 0x4d7bff, 2.2, 8, 2, -11);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const texture = pmrem.fromScene(room, 0.03).texture;
-    pmrem.dispose();
-    return texture;
-  }
-
-  // One runner piece from its outline: solid, with rounded front and back edges.
-  function extrude(THREE, d, depth) {
-    const path = new THREE.ShapePath();
-    const re = /([MLCZ])([^MLCZ]*)/g;
-    let m;
-    while ((m = re.exec(d))) {
-      const n = m[2].trim() ? m[2].trim().split(/[\s,]+/).map(Number) : [];
-      const X = (i) => (n[i] - 464) * 0.01;
-      const Y = (i) => -(n[i + 1] - 270) * 0.01;
-      if (m[1] === 'M') path.moveTo(X(0), Y(0));
-      else if (m[1] === 'L') path.lineTo(X(0), Y(0));
-      else if (m[1] === 'C') path.bezierCurveTo(X(0), Y(0), X(2), Y(2), X(4), Y(4));
-    }
-    const geometry = new THREE.ExtrudeGeometry(path.toShapes(false), {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.028,
-      bevelSegments: 4,
-      curveSegments: 10,
-    });
-    geometry.translate(0, 0, -depth / 2);
-    return geometry;
-  }
-
-  // Squarespace sets a Code block inside its page margins; stretch it edge to edge.
-  function fullWidth(hero) {
-    hero.style.marginLeft = '0px';
-    hero.style.width = '100%';
-    const left = hero.getBoundingClientRect().left;
-    hero.style.marginLeft = -left + 'px';
-    hero.style.width = document.documentElement.clientWidth + 'px';
-    // A see-through site header sits over the top of the hero; leave room for it.
-    const header = document.getElementById('header');
-    if (header) {
-      const heroTop = hero.getBoundingClientRect().top;
-      const overlap = scrollY < 5
-        ? header.getBoundingClientRect().bottom - heroTop
-        : header.offsetHeight - (heroTop + scrollY);
-      hero.style.setProperty('--jx-head', Math.max(0, Math.round(overlap)) + 'px');
-    }
-  }
-
-  // The numbers count up once, when they first come into view.
-  function countUp(hero, reduce) {
-    if (reduce || !('IntersectionObserver' in window)) return;
-    const cells = hero.querySelectorAll('[data-count]');
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (now) => {
-        const k = Math.min(1, (now - t0) / 1600);
-        const eased = 1 - Math.pow(1 - k, 3);
-        cells.forEach((cell) => {
-          const value = Math.round(Number(cell.dataset.count) * eased);
-          cell.textContent = value + (cell.dataset.suffix || '');
-        });
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.6 });
-    io.observe(hero.querySelector('.jx-stats'));
-  }
-</script>
+<div class="jx-cue" aria-hidden="true"><span></span>Scroll</div>
+</div>

@@ -1,592 +1,171 @@
-<!--
-  Jordan XC Clinic: 3D homepage hero.
-  Paste all of this into ONE Code block at the top of the homepage.
-  The 3D logo shows on the live site; while editing, Squarespace may show the
-  flat logo instead. Text and links are plain HTML, so Google can read them.
--->
+<!-- Jordan XC Clinic homepage hero: 3D logo with studio lights. No scripts. -->
 <style>
-  /* Squarespace wraps a Code block in a section with padding; this section is all hero. */
-  .page-section:has(.jx-hero) { padding: 0 !important; min-height: 0 !important; }
-  .page-section:has(.jx-hero) .section-background { display: none !important; }
-  .page-section:has(.jx-hero) .content-wrapper { padding: 0 !important; max-width: none !important; }
-  .page-section:has(.jx-hero) .content-wrapper,
-  .page-section:has(.jx-hero) .content,
-  .page-section:has(.jx-hero) .fluid-engine,
-  .fe-block:has(.jx-hero),
-  .sqs-block:has(.jx-hero),
-  .sqs-block-content:has(.jx-hero) { overflow: visible !important; padding: 0 !important; }
-  body { overflow-x: clip; }
+.page-section:has(.jx-hero){padding:0!important;min-height:0!important}
+.page-section:has(.jx-hero) .section-background{display:none!important}
+.page-section:has(.jx-hero) .content-wrapper{padding:0!important;max-width:none!important}
+.page-section:has(.jx-hero) .content-wrapper,.page-section:has(.jx-hero) .content,.page-section:has(.jx-hero) .fluid-engine,.fe-block:has(.jx-hero),.sqs-block:has(.jx-hero),.sqs-block-content:has(.jx-hero){overflow:visible!important;padding:0!important}
+.fe-block:has(.jx-hero){grid-area:1/1/-1/-1!important}
+body{overflow-x:clip}
+#jx-hero{--jx-red:#c9102e;--jx-ink:#f5f7fb;--jx-muted:rgba(225,232,246,.74);--jx-head:0px;--jx-w:min(46vw,640px);--jx-step:calc(var(--jx-w)*.0055);position:relative;isolation:isolate;overflow:hidden;width:100vw;margin-left:calc(50% - 50vw);min-height:max(640px,min(100svh,940px));display:flex;flex-direction:column;color:var(--jx-ink);background:radial-gradient(60% 70% at 72% 42%,#1a428f 0%,rgba(17,47,112,.55) 38%,rgba(6,20,54,0) 72%),linear-gradient(180deg,#071739 0%,#050f29 62%,#030a1d 100%);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif;text-align:left}
+body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
+#jx-hero *,#jx-hero *::before,#jx-hero *::after{box-sizing:border-box}
+#jx-hero .jx-defs{position:absolute;width:0;height:0;overflow:hidden}
 
-  #jx-hero {
-    --jx-navy: #062a74;
-    --jx-red: #c9102e;
-    --jx-ink: #f5f7fb;
-    --jx-muted: rgba(225, 232, 246, 0.74);
-    --jx-layout: wide;
-    --jx-p: 0;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-    min-height: max(640px, min(100svh, 940px));
-    display: flex;
-    flex-direction: column;
-    color: var(--jx-ink);
-    background:
-      radial-gradient(60% 70% at 72% 40%, #1a428f 0%, rgba(17, 47, 112, 0.55) 38%, rgba(6, 20, 54, 0) 72%),
-      linear-gradient(180deg, #071739 0%, #050f29 62%, #030a1d 100%);
-    font-family: 'Epilogue', 'Helvetica Neue', Arial, sans-serif;
-    text-align: left;
-  }
-  #jx-hero *, #jx-hero *::before, #jx-hero *::after { box-sizing: border-box; }
+/* The studio: the logo's box, with its lights around it. */
+#jx-hero .jx-set{position:absolute;z-index:0;width:var(--jx-w);aspect-ratio:928/540;right:4vw;top:calc(50% + var(--jx-head)/2);transform:translateY(-50%);pointer-events:none}
+#jx-hero .jx-set>span{position:absolute;display:block}
+#jx-hero .jx-key{inset:-55% -40%;background:radial-gradient(closest-side,rgba(64,112,224,.55),rgba(26,66,143,.22) 55%,rgba(6,20,54,0));animation:jx-on 1.5s .1s both}
+#jx-hero .jx-beam{left:10%;width:80%;top:-130%;height:215%;background:linear-gradient(180deg,rgba(200,218,255,.2),rgba(200,218,255,.05) 60%,rgba(200,218,255,0) 90%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(30px);transform-origin:50% 0;animation:jx-on 1.5s .35s both,jx-beam 11s 1.9s ease-in-out infinite alternate}
+#jx-hero .jx-rim{top:-5%;width:62%;height:100%;filter:blur(8px)}
+#jx-hero .jx-rim--r{left:-22%;background:radial-gradient(closest-side,rgba(255,45,75,.38),rgba(255,45,75,0));animation:jx-on 1.5s .55s both,jx-breathe 7s 2s ease-in-out infinite alternate}
+#jx-hero .jx-rim--b{right:-24%;background:radial-gradient(closest-side,rgba(74,120,255,.45),rgba(74,120,255,0));animation:jx-on 1.5s .7s both,jx-breathe 8s 2.4s ease-in-out infinite alternate-reverse}
+#jx-hero .jx-floor{left:-80%;right:-80%;top:70%;height:90%;background:radial-gradient(50% 45% at 50% 22%,rgba(96,140,240,.26),rgba(96,140,240,0) 70%);-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);mask-image:linear-gradient(180deg,transparent,#000 30%);animation:jx-on 1.5s .45s both}
+#jx-hero .jx-contact{left:4%;right:0;top:86%;height:12%;background:radial-gradient(closest-side,rgba(0,0,10,.6),rgba(0,0,10,0));filter:blur(5px);animation:jx-on 1.2s 1.2s both}
 
-  /* The studio: a pool of light on the floor and the backdrop behind the logo. */
-  #jx-hero .jx-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-  #jx-hero .jx-light {
-    position: absolute;
-    left: 42%; right: -6%; top: 58%; height: 46%;
-    background: radial-gradient(50% 42% at 50% 30%, rgba(160, 190, 255, 0.22), rgba(160, 190, 255, 0) 70%);
-    filter: blur(6px);
-    transform: translateY(calc(var(--jx-p) * 40px));
-  }
-  #jx-hero .jx-flat, #jx-hero .jx-canvas {
-    position: absolute;
-    transition: opacity 0.9s ease;
-  }
-  #jx-hero .jx-canvas { inset: 0; width: 100%; height: 100%; opacity: 0; }
-  #jx-hero .jx-flat {
-    width: min(48%, 640px);
-    right: 5%; top: calc(50% + var(--jx-head, 0px) / 2);
-    transform: translateY(-55%);
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 24px 30px rgba(0, 0, 0, 0.45));
-    /* The flat logo waits in case the 3D one arrives first, which it usually does. */
-    opacity: 0;
-    animation: jx-flat-in 0.8s ease 1.6s both;
-  }
-  @keyframes jx-flat-in { to { opacity: 1; } }
-  #jx-hero.jx-flat-now .jx-flat { animation-delay: 0s; }
-  #jx-hero.jx-ready .jx-canvas { opacity: 1; }
-  #jx-hero.jx-ready .jx-flat { opacity: 0; animation: none; }
+/* The logo in 3D: each runner is a stack of thin slices, so it has real depth. */
+#jx-hero .jx-scene{position:absolute;inset:0;perspective:calc(var(--jx-w)*2.6);perspective-origin:50% 38%}
+#jx-hero .jx-turn,#jx-hero .jx-logo,#jx-hero .jx-r,#jx-hero .jx-in,#jx-hero .jx-bob{position:absolute;inset:0;transform-style:preserve-3d}
+#jx-hero .jx-logo{transform:rotateX(5deg) rotateY(20deg);animation:jx-sway 10s ease-in-out infinite alternate}
+#jx-hero .jx-scene svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible}
+#jx-hero .jx-wall{fill:#000;stroke:#000;stroke-width:16;opacity:.3;filter:blur(calc(var(--jx-w)*.016));transform:translate3d(5%,7%,calc(var(--jx-w)*-.24)) scale(1.04);animation:jx-fade 1.2s 1.3s both}
+#jx-hero .jx-r--n{--side:#1a47b0;translate:0 0 calc(var(--jx-w)*.05)}
+#jx-hero .jx-r--w{--side:#1a47b0}
+#jx-hero .jx-r--r{--side:#c8102e;translate:0 0 calc(var(--jx-w)*-.05)}
+#jx-hero .jx-bob svg{fill:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));transform:translateZ(calc(var(--z,0)*var(--jx-step)*-1))}
+#jx-hero .jx-r--w .jx-bob svg{stroke:color-mix(in srgb,var(--side),#000 calc(20% + (var(--z,1) - 2)*8%));stroke-width:16;stroke-linejoin:round}
+#jx-hero .jx-r .jx-bob .jx-lip{fill:color-mix(in srgb,var(--side),#fff 35%);stroke:color-mix(in srgb,var(--side),#fff 35%)}
+#jx-hero .jx-bob .jx-face{--z:0}
+#jx-hero .jx-r--n .jx-face{fill:url(#jxg-n)}
+#jx-hero .jx-r--r .jx-face{fill:url(#jxg-r)}
+#jx-hero .jx-r--w .jx-bob .jx-face{fill:url(#jxg-w);stroke:#0b2f86;paint-order:stroke}
+#jx-hero .jx-r .jx-bob .jx-sheen{fill:url(#jxg-s);stroke:none;transform:translateZ(1px)}
+#jx-hero .jx-in{animation:jx-in 1.7s cubic-bezier(.16,1,.3,1) both}
+#jx-hero .jx-r--n .jx-in{animation-delay:.2s}
+#jx-hero .jx-r--w .jx-in{animation-delay:.36s}
+#jx-hero .jx-r--r .jx-in{animation-delay:.52s}
+#jx-hero .jx-bob{animation:jx-bob 2.6s ease-in-out infinite alternate}
+#jx-hero .jx-r--w .jx-bob{animation-delay:-.9s}
+#jx-hero .jx-r--r .jx-bob{animation-delay:-1.7s}
+@keyframes jx-on{0%{opacity:0}10%{opacity:.7}16%{opacity:.15}26%{opacity:.95}34%{opacity:.45}100%{opacity:1}}
+@keyframes jx-fade{from{opacity:0}}
+@keyframes jx-beam{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@keyframes jx-breathe{to{opacity:.55;transform:scale(1.08)}}
+@keyframes jx-sway{from{transform:rotateX(4deg) rotateY(14deg)}to{transform:rotateX(7deg) rotateY(26deg)}}
+@keyframes jx-in{from{transform:translate3d(-150%,0,0) rotateZ(-14deg)}}
+@keyframes jx-bob{from{transform:translate3d(0,calc(var(--jx-w)*-.007),0)}to{transform:translate3d(0,calc(var(--jx-w)*.007),0)}}
 
-  /* Copy over the left of the stage, with the stats along the bottom. */
-  #jx-hero .jx-inner {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: clamp(28px, 5vh, 56px);
-    width: min(1240px, 100%);
-    margin: 0 auto;
-    padding: calc(var(--jx-head, 0px) + clamp(56px, 8vh, 110px)) clamp(22px, 5vw, 64px) clamp(48px, 8vh, 88px);
-  }
-  #jx-hero .jx-inner::before {
-    content: '';
-    position: absolute;
-    inset: 0 -40vw 0 -40vw;
-    z-index: -1;
-    background: linear-gradient(90deg, rgba(3, 10, 29, 0.78) 0%, rgba(3, 10, 29, 0.35) 38%, rgba(3, 10, 29, 0) 58%);
-  }
-  #jx-hero .jx-copy {
-    max-width: 600px;
-    transform: translateY(calc(var(--jx-p) * -70px));
-    opacity: calc(1 - var(--jx-p) * 1.4);
-  }
-  #jx-hero .jx-kicker {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 18px;
-    padding: 7px 14px 7px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(6px);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--jx-ink);
-  }
-  #jx-hero .jx-dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--jx-red);
-    box-shadow: 0 0 0 4px rgba(201, 16, 46, 0.25);
-  }
-  #jx-hero .jx-title {
-    margin: 0;
-    font-family: 'Anton', 'Oswald', Impact, sans-serif;
-    font-weight: 400;
-    font-size: clamp(40px, 4.5vw, 70px);
-    line-height: 1.02;
-    letter-spacing: 0.005em;
-    text-transform: uppercase;
-    color: #fff;
-    text-wrap: balance;
-  }
-  #jx-hero .jx-accent {
-    color: transparent;
-    background: linear-gradient(100deg, #ff4d63 0%, var(--jx-red) 45%, #ff7a8a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
-  #jx-hero .jx-lede {
-    margin: 20px 0 0;
-    max-width: 470px;
-    font-size: clamp(16px, 1.25vw, 19px);
-    line-height: 1.55;
-    color: var(--jx-muted);
-  }
-  #jx-hero .jx-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-  #jx-hero .jx-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 26px;
-    border-radius: 999px;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-decoration: none !important;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-  }
-  #jx-hero .jx-btn svg { width: 18px; height: 18px; transition: transform 0.2s ease; }
-  #jx-hero .jx-btn--primary {
-    color: #fff !important;
-    background: var(--jx-red);
-    box-shadow: 0 10px 30px rgba(201, 16, 46, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  }
-  #jx-hero .jx-btn--primary:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(201, 16, 46, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-  #jx-hero .jx-btn--primary:hover svg { transform: translateX(3px); }
-  #jx-hero .jx-btn--ghost {
-    color: #fff !important;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    background: rgba(255, 255, 255, 0.04);
-  }
-  #jx-hero .jx-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
-  #jx-hero .jx-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Words and buttons. */
+#jx-hero .jx-inner{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(28px,5vh,56px);width:min(1240px,100%);margin:0 auto;padding:calc(var(--jx-head) + clamp(56px,8vh,110px)) clamp(22px,5vw,64px) clamp(48px,8vh,88px)}
+#jx-hero .jx-inner::before{content:'';position:absolute;inset:0 -40vw;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(3,10,29,.78) 0%,rgba(3,10,29,.35) 38%,rgba(3,10,29,0) 58%)}
+#jx-hero .jx-copy{max-width:600px}
+#jx-hero .jx-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 18px!important;padding:7px 14px 7px 10px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.06);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;font-weight:700!important;line-height:1.3!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--jx-ink)!important}
+#jx-hero .jx-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--jx-red);box-shadow:0 0 0 4px rgba(201,16,46,.25)}
+#jx-hero .jx-title{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-weight:400!important;font-size:clamp(40px,4.5vw,70px)!important;line-height:1.02!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important;text-wrap:balance}
+#jx-hero .jx-accent{color:transparent!important;background:linear-gradient(100deg,#ff4d63 0%,var(--jx-red) 45%,#ff7a8a 100%);-webkit-background-clip:text;background-clip:text}
+#jx-hero .jx-lede{margin:20px 0 0!important;max-width:470px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:clamp(16px,1.25vw,19px)!important;line-height:1.55!important;color:var(--jx-muted)!important}
+#jx-hero .jx-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+#jx-hero .jx-btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important;line-height:1!important;text-decoration:none!important;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+#jx-hero .jx-btn svg{width:18px;height:18px;transition:transform .2s ease}
+#jx-hero .jx-btn--primary{color:#fff!important;background:var(--jx-red);box-shadow:0 10px 30px rgba(201,16,46,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-hero .jx-btn--primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(201,16,46,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-hero .jx-btn--primary:hover svg{transform:translateX(3px)}
+#jx-hero .jx-btn--ghost{color:#fff!important;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.04)}
+#jx-hero .jx-btn--ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+#jx-hero .jx-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#jx-hero .jx-stats{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0!important}
+#jx-hero .jx-stat{display:flex;flex-direction:column-reverse;gap:4px;padding-left:16px;border-left:2px solid rgba(255,255,255,.18)}
+#jx-hero .jx-stat:first-child{border-left-color:var(--jx-red)}
+#jx-hero .jx-stat dd{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-size:clamp(30px,3vw,42px)!important;line-height:1!important;color:#fff!important}
+#jx-hero .jx-stat dt{margin:0!important;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;line-height:1.3!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--jx-muted)!important}
+#jx-hero .jx-cue{position:absolute;left:50%;bottom:22px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--jx-muted);pointer-events:none}
+#jx-hero .jx-cue span{width:1px;height:34px;background:linear-gradient(rgba(255,255,255,0),#fff);animation:jx-cue 1.8s ease-in-out infinite;transform-origin:top}
+@keyframes jx-cue{0%{transform:scaleY(0);opacity:0}40%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1) translateY(12px);opacity:0}}
+#jx-hero .jx-kicker,#jx-hero .jx-title,#jx-hero .jx-lede,#jx-hero .jx-actions,#jx-hero .jx-stats{animation:jx-rise .9s cubic-bezier(.2,.7,.2,1) both}
+#jx-hero .jx-title{animation-delay:.08s}
+#jx-hero .jx-lede{animation-delay:.2s}
+#jx-hero .jx-actions{animation-delay:.3s}
+#jx-hero .jx-stats{animation-delay:.45s}
+@keyframes jx-rise{from{opacity:0;translate:0 26px}}
 
-  #jx-hero .jx-foot {
-    transform: translateY(calc(var(--jx-p) * -30px));
-    opacity: calc(1 - var(--jx-p) * 1.6);
-  }
-  #jx-hero .jx-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px 44px;
-    margin: 0;
-  }
-  #jx-hero .jx-stat { display: flex; flex-direction: column-reverse; gap: 4px; padding-left: 16px; border-left: 2px solid rgba(255, 255, 255, 0.18); }
-  #jx-hero .jx-stat:first-child { border-left-color: var(--jx-red); }
-  #jx-hero .jx-stat dd {
-    margin: 0;
-    font-family: 'Anton', 'Oswald', Impact, sans-serif;
-    font-size: clamp(30px, 3vw, 42px);
-    line-height: 1;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-  }
-  #jx-hero .jx-stat dt { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--jx-muted); }
+/* Phones and narrow windows: logo on top, words underneath. */
+@media (max-width:900px),(max-aspect-ratio:5/4){
+#jx-hero{--jx-w:min(88vw,520px);min-height:max(720px,100svh)}
+#jx-hero .jx-set{right:auto;left:50%;top:calc(var(--jx-head) + (40svh - var(--jx-w)*.582)/2);transform:translateX(-50%)}
+#jx-hero .jx-inner{justify-content:flex-end;padding-top:calc(var(--jx-head) + 40svh);gap:30px}
+#jx-hero .jx-inner::before{background:linear-gradient(180deg,rgba(3,10,29,0) 30%,rgba(3,10,29,.7) 60%)}
+#jx-hero .jx-kicker{font-size:11px!important;letter-spacing:.08em!important}
+#jx-hero .jx-stats{gap:12px 26px}
+#jx-hero .jx-stat dd{font-size:30px!important}
+#jx-hero .jx-stat dt{font-size:11px!important}
+#jx-hero .jx-cue{display:none}
+}
+@media (max-width:767px){body.tweak-transparent-header #jx-hero{--jx-head:calc(36px + 12vw)}}
+@media (max-width:480px){#jx-hero .jx-actions .jx-btn{flex:1 1 100%;justify-content:center}}
 
-  #jx-hero .jx-cue {
-    position: absolute;
-    left: 50%; bottom: 22px;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    transform: translateX(-50%);
-    font-size: 11px;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--jx-muted);
-    opacity: calc(1 - var(--jx-p) * 4);
-  }
-  #jx-hero .jx-cue span { width: 1px; height: 34px; background: linear-gradient(rgba(255,255,255,0), #fff); animation: jx-cue 1.8s ease-in-out infinite; transform-origin: top; }
-  @keyframes jx-cue { 0% { transform: scaleY(0); opacity: 0; } 40% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1) translateY(12px); opacity: 0; } }
+/* Scrolling: the runners pull apart and race ahead (browsers that support it). */
+@supports (animation-timeline:scroll()){
+#jx-hero .jx-turn{animation:jx-turn linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--n{animation:jx-run-n linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--w{animation:jx-run-w linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-r--r{animation:jx-run-r linear both;animation-timeline:scroll(root);animation-range:0 100vh}
+#jx-hero .jx-cue{animation:jx-gone linear both;animation-timeline:scroll(root);animation-range:0 25vh}
+@media (min-width:901px) and (min-aspect-ratio:5/4){
+#jx-hero .jx-copy{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 85vh}
+#jx-hero .jx-foot{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 70vh}
+}
+}
+@keyframes jx-turn{to{transform:translateY(-6%) rotateY(18deg) scale(1.14)}}
+@keyframes jx-run-n{to{transform:translate3d(calc(var(--jx-w)*.34),0,calc(var(--jx-w)*.1))}}
+@keyframes jx-run-w{to{transform:translate3d(calc(var(--jx-w)*.21),0,calc(var(--jx-w)*.01))}}
+@keyframes jx-run-r{to{transform:translate3d(calc(var(--jx-w)*.1),0,calc(var(--jx-w)*-.08))}}
+@keyframes jx-up{to{opacity:0;transform:translateY(-70px)}}
+@keyframes jx-gone{to{opacity:0}}
 
-  /* Words arrive one after another as the page opens. */
-  #jx-hero .jx-kicker, #jx-hero .jx-title, #jx-hero .jx-lede, #jx-hero .jx-actions, #jx-hero .jx-stats { animation: jx-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  #jx-hero .jx-title { animation-delay: 0.08s; }
-  #jx-hero .jx-lede { animation-delay: 0.2s; }
-  #jx-hero .jx-actions { animation-delay: 0.3s; }
-  #jx-hero .jx-stats { animation-delay: 0.45s; }
-  @keyframes jx-rise { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
-
-  /* Phones and narrow windows: the logo on top, the words below it. */
-  @media (max-width: 900px), (max-aspect-ratio: 5/4) {
-    #jx-hero { --jx-layout: tall; min-height: max(720px, 100svh); }
-    #jx-hero .jx-inner { justify-content: flex-end; padding-top: calc(var(--jx-head, 0px) + 40svh); gap: 30px; }
-    #jx-hero .jx-inner::before { background: linear-gradient(180deg, rgba(3, 10, 29, 0) 30%, rgba(3, 10, 29, 0.7) 60%); }
-    #jx-hero .jx-flat { width: 86%; right: 7%; top: calc(var(--jx-head, 0px) + 7svh); transform: none; }
-    #jx-hero .jx-light { left: 0; right: 0; top: 30%; height: 26%; }
-    #jx-hero .jx-stats { gap: 12px 26px; }
-    #jx-hero .jx-kicker { font-size: 11px !important; letter-spacing: 0.08em !important; }
-    #jx-hero .jx-stat dd { font-size: 30px; }
-    #jx-hero .jx-stat dt { font-size: 11px; }
-    #jx-hero .jx-cue { display: none; }
-    /* On a phone the words are still being read while scrolling, so they stay put. */
-    #jx-hero .jx-copy, #jx-hero .jx-foot { transform: none; opacity: 1; }
-  }
-  @media (max-width: 480px) {
-    #jx-hero .jx-actions .jx-btn { flex: 1 1 100%; justify-content: center; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    #jx-hero .jx-kicker, #jx-hero .jx-title, #jx-hero .jx-lede, #jx-hero .jx-actions, #jx-hero .jx-stats, #jx-hero .jx-cue span { animation: none; }
-    #jx-hero .jx-copy, #jx-hero .jx-foot, #jx-hero .jx-light { transform: none; }
-  }
+@media (prefers-reduced-motion:reduce){
+#jx-hero *,#jx-hero *::before{animation:none!important}
+#jx-hero .jx-sheen{display:none}
+}
 </style>
 
-<div class="jx-hero" id="jx-hero" data-jx-hero>
-  <div class="jx-stage" aria-hidden="true">
-    <div class="jx-light"></div>
-    <svg class="jx-flat" viewBox="0 0 928 540" focusable="false">
-      <path data-part="red" fill="#c9102e" fill-rule="evenodd" d="M66.1 511.8C63.7 510.7 59.9 506.9 55.9 501.5C50.7 494.7 39.1 480.1 38.5 479.8C35.7 478.0 17.7 456.1 15.9 452.2C12.3 444.2 20.5 434.9 37.1 428.2C46.5 424.4 49.6 422.8 53.8 419.5C58 416.1 70.8 403.0 74.6 398.2C94.3 373.1 100.8 367.3 119.5 358.0C133.5 351.0 135.3 348.6 136.2 335.5C136.4 333.2 136.8 329.1 137 326.5C137.3 323.9 137.7 319.2 138 316.0C138.9 303.8 139.5 299.9 142 288.0C142.2 287.0 143.1 283.2 144.1 279.5C146 272.4 145.9 273.5 146.8 251.2C147.7 229.2 156.8 213.2 175.5 201.1C188.8 192.5 195.7 185.9 202.8 175.5C208.9 166.4 209.2 165.8 214.4 153.7C227.6 123.0 227.6 121.6 214.2 114.6C210.9 112.9 205.1 109.8 201.2 107.8C191.1 102.3 192.2 102.2 172 111.9C167.5 114.1 158.9 117.9 153 120.5C135.4 128.1 134.2 128.8 129.1 136.2C123.6 144.1 119.5 147.1 115.3 146.2C87 140.5 84.5 126.1 110.7 119.7C127.5 115.6 135.8 111.3 146.5 101.2C148.6 99.3 152.4 95.9 155.1 93.8C157.8 91.7 160 89.8 160 89.5C160 89.3 162.1 86.9 164.7 84.2C177.3 70.9 188.3 66.2 201.5 68.5C216.9 71.1 220 71.9 228.5 75.0C235.4 77.5 237.9 78.2 246.5 80.1C250.5 80.9 254.7 81.8 255.8 82.1C258 82.6 262.6 83.3 267.5 84.0C271.1 84.4 270.8 84.4 279.7 86.5C299 91.2 301 88.6 299.2 62.1C298 44.1 305.8 32.4 320.8 29.5C322.4 29.2 324.9 28.7 326.2 28.4C334.9 26.4 346.8 28.1 356.1 32.8C372.9 41.3 375.9 48.6 369.5 65.3C366.5 72.9 365 78.7 365 82.2C364.9 89.5 363.6 92.6 356.7 101.2C351 108.3 349.3 109.2 342.8 109.1C331 108.9 328.1 113.3 330.3 127.5C331.6 135.9 332.2 137.5 335.2 141.3C340.3 147.6 343.2 154.3 346.7 167.9C350.5 182.5 352.1 183.4 363.3 177.2C379 168.5 386.9 160.3 390.3 149.2C393.6 138.4 398.2 131.4 407.4 123.6C412.7 119.2 417 127.4 417.1 141.8C417.1 151.0 416.4 152.1 401.2 166.2C394.8 172.3 390.9 177.0 385.3 185.8C373.2 204.5 359.3 220.6 352.9 223.2C343 227.3 338.1 224.5 319.5 204.0C317.1 201.4 313.8 197.4 312.2 195.2C304.8 185.6 302.4 185.6 287 195.9C267.8 208.8 252.7 224.4 254.5 229.6C255.5 232.9 256 233.2 276 243.5C303.5 257.6 320.5 270.1 328.6 282.2C329.8 283.9 332 286.9 333.5 289.0C340.4 298.1 341 307.3 335.2 315.9C329 324.9 325.9 328.6 322.5 330.8C314.2 336.1 291.1 347.3 281 350.8C274.6 353.0 266.3 356.4 251 363.0C247.3 364.6 242.1 366.8 239.5 367.7C229.3 371.6 226 374.3 222.9 381.0C217.4 392.7 217.7 392.2 213.1 396.3C204.1 404.3 201 407.9 196.8 415.0C187.2 431.3 185.1 434.2 181.3 436.1C173.4 440.1 168.2 433.0 171 422.0C171.5 419.9 172.5 416.0 173.2 413.2C176.3 401.3 178.8 389.6 180 381.8C180.2 380.1 180.7 377.4 181 375.8C183 364.9 183.1 360.7 181.2 360.2C179.7 359.7 170.2 368.1 166 373.6C163.4 377.2 160.9 379.1 153.2 383.2C134.1 393.5 123.3 400.5 106.8 413.6C104.1 415.8 98.9 419.7 95.2 422.3C74.3 437.1 69.4 442.7 66 455.2C63.5 464.4 65.3 473.7 72.8 490.7C77.1 500.3 77.8 504.3 75.9 508.0C73.9 511.9 69.8 513.5 66.1 511.8ZM211 348.8C217.6 346.5 223.2 343.0 232.5 335.3C235.4 332.9 240.3 329.0 243.5 326.6C266.2 309.5 265.9 310.3 249.2 307.5C242 306.3 238.5 305.4 230.5 302.7C216 297.8 216.1 297.7 205.9 317.8C202.2 325.2 197.8 333.4 196.1 336.0C188.4 348.3 189 349.7 202.5 349.9C206.4 350.0 208 349.8 211 348.8Z"/>
-      <path data-part="navy" fill="#062a74" fill-rule="evenodd" d="M562.1 511.9C559.4 511.0 556.3 507.9 550.7 500.3C542.5 489.5 535.7 481.3 530.5 475.8C522.6 467.4 513.9 456.7 511.8 452.6C507.8 444.8 516.6 434.5 532.6 428.3C540.8 425.2 545.9 422.4 549.8 419.2C555.3 414.6 564.8 405.1 568.4 400.5C589.1 374.2 595.8 367.8 612 359.7C629.6 351.0 630.8 349.5 632 334.2C632.3 331.2 632.7 326.6 633 324.0C633.3 321.4 633.7 316.6 634 313.2C634.8 301.7 636.4 292.7 639.5 281.0C641.6 272.8 642 270.5 642.2 260.0C642.8 238.7 643.4 235.5 648.9 225.3C654.7 214.5 660.4 208.2 670.5 201.6C686.9 190.8 694.6 182.9 704 167.0C704.8 165.6 707.3 160.4 709.4 155.4C723.9 122.0 723.9 122.2 707.8 113.4C685.8 101.6 688.6 101.9 673.6 109.1C663.6 113.9 663.6 113.9 662.2 112.4C657.8 107.8 647.9 106.6 641.8 109.8C633.1 114.4 620.8 129.7 617.5 140.2C615.4 147.1 614.4 147.4 604 144.2C579.3 136.5 582.9 124.5 611.8 118.4C622.2 116.2 634.3 109.2 644.2 99.5C646.2 97.7 648.9 95.3 650.2 94.3C651.5 93.3 655.8 89.3 659.6 85.3C673.8 70.5 683.5 66.1 697 68.5C698.5 68.7 701.3 69.2 703.2 69.5C710.9 70.7 716.6 72.2 724.9 75.2C728.9 76.7 734.6 78.4 737.5 79.0C740.4 79.6 744.7 80.5 747 81.1C753.5 82.5 755.4 82.9 759.5 83.5C766.4 84.5 769.7 85.1 775.5 86.6C791.9 90.6 797.3 86.7 795.5 72.1C793.4 54.9 796.4 41.7 804 34.8C807.4 31.7 810 30.8 822 28.4C835.6 25.7 852.8 30.6 862.6 39.9C866.9 44.0 868 46.6 868 52.5C868 57.6 867.7 58.9 864.6 67.0C862 73.8 861.2 77.1 860.5 83.5C859.7 91.2 859.4 91.9 854.6 98.4C847.4 108.0 845.8 109.0 837.9 109.0C826.6 109.0 823.2 114.3 826 127.8C826.3 129.1 826.7 131.5 826.9 133.0C827.5 136.4 828.7 138.9 831.5 142.2C835.9 147.5 838.2 152.8 842.1 166.7C846.6 183.1 847.6 183.7 859.7 176.8C868.4 171.9 871.1 169.8 877.8 162.9C883.8 156.8 883.5 157.2 886.7 147.2C889.5 138.0 890.5 136.6 897.8 129.1C907.3 119.6 910.1 120.5 912.3 133.8C914.5 147.0 912.2 152.6 900.4 162.7C893.7 168.5 889 173.9 883.1 182.8C857.5 221.3 846 230.1 833.2 221.5C828.6 218.4 812.6 201.7 807.2 194.3C802.1 187.2 798.5 186.4 791.2 190.6C772.1 201.5 750 221.6 750 228.2C750 231.7 752.6 233.8 764 239.5C797.9 256.5 815.3 268.8 824.5 282.5C825.7 284.3 828.1 287.6 829.8 289.8C833.9 295.2 834.3 296.4 834.2 303.8C834.2 311.0 834 311.5 828.4 319.4C821 329.9 816.6 332.9 794 343.5C785 347.7 784 348.1 772.5 352.4C768.8 353.8 760.9 357.0 755 359.5C749.1 362.0 742 365.0 739.2 366.1C722.9 372.5 721.7 373.6 716.5 385.4C713.7 391.8 711.6 394.3 702.9 401.6C699.4 404.6 696.5 408.3 692.5 415.0C690.8 417.9 688.1 422.4 686.6 425.0C679.9 436.3 673.5 439.8 668.4 435.0C664.9 431.8 665 428.1 669 413.0C672.2 400.9 674.5 389.9 676 380.2C676.2 378.6 676.7 375.8 677.1 374.0C678.2 368.1 678 360.8 676.6 360.6C674.9 360.3 667.5 366.6 663 372.0C658.5 377.6 656.9 378.8 650.6 382.2C632 392.1 617.5 401.5 600.7 415.0C598.8 416.6 594.1 420.0 590.3 422.7C569.1 437.8 563.9 444.2 561 458.7C559.5 465.9 561.6 474.8 568.1 489.8C571.8 498.2 572.2 499.5 572.2 503.6C572.3 510.2 567.8 513.8 562.1 511.9ZM706 348.9C713.2 346.6 719.5 342.6 729.8 334.0C732 332.2 738.2 327.3 743.8 323.1C761.1 310.1 761.1 310.2 745.2 307.5C737.7 306.2 734.3 305.4 730.1 303.9C711 297.1 712 296.5 698.8 323.2C696.7 327.6 693.7 333.1 692.2 335.4C686.7 343.8 685.4 347.6 687.6 348.5C692 350.2 701.5 350.5 706 348.9Z"/>
-      <path data-part="white" fill="#ffffff" fill-rule="evenodd" d="M307 514.0C303 512.8 299.5 509.4 292.3 499.7C285.4 490.6 277.8 481.2 273.5 476.8C265.7 468.7 256.5 457.4 254.2 453.1C249.6 444.5 259.1 433.4 277.5 426.0C291.5 420.3 301.2 412.7 311.6 399.2C331.1 373.8 338.9 366.7 358.2 356.6C372.8 349.0 372.8 349.0 374 335.2C374.3 332.2 374.7 327.6 375 325.0C375.3 322.4 375.7 317.4 376 314.0C377 300.9 378.2 294.1 381.8 280.2C383.5 273.7 383.7 272.5 384.1 263.0C385 238.5 385.5 235.7 390.8 225.5C396.7 214.1 404.1 206.3 416.4 198.3C432.6 187.8 442.3 176.4 450.1 158.5C465.8 122.9 465.8 122.9 452.2 115.7C448.4 113.6 442.7 110.6 439.6 108.9C431.4 104.5 431.4 104.5 415.2 112.2C408.4 115.5 397.6 120.4 391.2 123.1C376.1 129.6 375.2 130.2 371.1 135.8C361.7 148.7 359.1 149.8 347.2 145.8C330.4 140.3 326.1 133.3 334.5 125.3C339.2 120.7 342.4 119.4 357.5 116.0C366.5 114.0 378.8 106.6 387.8 98.0C389.7 96.2 392.3 93.9 393.6 92.9C394.9 92.0 399.3 87.7 403.4 83.4C417.7 68.7 427.5 64.2 440.5 66.5C442 66.7 444.8 67.2 446.8 67.5C456 69.0 459.9 70.0 468 73.0C474 75.2 478.9 76.7 483.2 77.5C486.1 78.1 490.8 79.1 495.2 80.1C497.6 80.6 501.8 81.3 506.8 82.0C511 82.6 511.7 82.7 519.5 84.6C526.9 86.4 535 86.5 536.2 84.9C537.3 83.4 538.2 77.4 537.8 74.0C535 46.1 541.6 31.5 558.7 27.9C575.6 24.4 584.1 25.0 595.6 30.7C612.5 39.1 617.3 48.2 612.2 62.2C607.4 75.5 607.1 76.7 606.1 87.0C605.6 91.5 605.4 91.8 600.2 98.8C592.4 109.2 589.7 111.0 581.8 111.0C571.6 111.0 569.4 114.8 572 127.8C572.3 129.1 572.6 131.4 572.8 132.8C573.2 135.8 574.5 138.5 577 141.5C581.6 147.1 583.9 152.1 587 163.0C592.3 182.1 591.7 181.7 603.6 174.9C619.2 166.0 624.9 160.0 628.3 148.6C631.3 138.5 632.6 136.3 641 127.9C649.5 119.3 650.3 118.9 653.6 122.4C656.4 125.3 656.8 126.3 658.5 135.3C659.5 140.4 659 147.2 657.4 150.7C655.9 153.9 647.1 163.1 642.2 166.6C639.2 168.7 633.8 175.5 627.5 185.0C606.6 216.4 592.8 229.2 582.9 226.3C576.9 224.5 560.4 209.0 550.2 195.6C544.4 187.9 541.9 188.0 529.1 196.3C510.7 208.3 496 222.5 496 228.3C496 231.0 497.6 232.2 508.6 237.8C548.4 257.8 560.1 267.0 577.3 292.0C586.5 305.5 575.4 326.4 552.7 338.1C540.5 344.5 529.1 349.7 522.5 352.1C514.9 354.8 509.8 356.8 495 363.1C488.3 366.0 480.5 369.2 477.8 370.3C468.1 374.1 466.4 375.9 461.6 387.5C459.9 391.4 455.1 396.8 448.2 402.4C444.9 405.1 441.5 409.6 437 417.5C425 438.4 417.8 443.6 410.9 436.2C407 432.0 407 429.0 410.9 413.4C412.5 407.0 414.1 400.4 414.5 398.8C414.8 397.1 415.3 395.1 415.5 394.2C415.7 393.4 416.2 391.3 416.5 389.5C416.8 387.7 417.3 385.3 417.5 384.2C417.8 383.0 418 381.3 418 380.4C418 379.4 418.2 378.0 418.4 377.2C419.7 373.2 420.8 362.5 420 362.5C418.9 362.5 411.8 368.6 409.6 371.3C405.2 376.9 400.4 381.2 396 383.5C390.5 386.3 376.8 394.0 372 397.0C369.9 398.3 363.3 403.0 357.3 407.5C342.4 418.7 336.4 423.2 328.5 429.0C313.1 440.3 309.1 446.1 306.5 460.8C305.5 466.2 308.4 476.7 314.7 491.2C319.6 502.4 319.7 506.6 315.1 511.1C312.1 514.1 309.8 514.9 307 514.0ZM450.1 347.0C456.4 344.9 462.6 341.2 469.5 335.5C471.6 333.9 477.5 329.2 482.8 325.2C500.8 311.3 500.6 311.4 497.1 310.8C496.1 310.6 494 310.3 492.5 310.0C491 309.8 488.4 309.3 486.8 309.0C480.8 308.0 478.7 307.5 470.7 304.8C455.8 299.7 457 299.0 445.8 321.4C443.2 326.6 439.4 333.5 437.5 336.5C433.9 342.1 432.5 344.8 432.5 346.2C432.5 348.0 445.5 348.6 450.1 347.0Z"/>
-      <path data-part="ring" fill="#062a74" fill-rule="evenodd" d="M304.2 521.3C298 519.2 294.2 515.8 286.3 505.2C279.4 496.1 271.8 486.8 266.8 481.5C241.8 455.3 239.5 445.4 254.9 430.5C261 424.5 262.8 423.4 275 418.5C285.9 414.2 295.9 406.1 305.2 394.2C325.9 367.5 333.2 360.8 352.7 350.6C366.4 343.5 365.4 344.7 366.5 333.2C366.8 330.2 367.2 325.6 367.5 323.0C367.8 320.4 368.2 315.4 368.5 312.0C369.5 298.9 370.7 292.1 374.3 278.2C376 271.7 376.2 270.5 376.6 261.0C377.5 235.9 378 233.1 384.2 221.1C390.6 208.6 398.1 200.6 410.9 192.3C426.6 182.1 436.2 170.9 443.5 154.2C452.9 132.6 455 126.8 454 125.8C453.3 125.2 449.5 123.1 434 114.8C431.2 113.3 431.2 113.3 418.7 119.2C411.9 122.5 401.2 127.3 394.9 130.0C381.4 135.8 380.8 136.2 376.9 141.6C366.5 155.9 360.1 158.2 344.8 153.2C329.6 148.3 323.1 142.4 322.6 133.0C321.9 121.1 331.3 114.1 355.2 108.6C363.1 106.7 373.7 100.2 382.2 92.0C384.2 90.2 386.8 87.9 388 86.9C389.3 86.0 393.7 81.7 397.9 77.4C413.4 61.5 426.3 56.2 442.5 59.0C444 59.2 446.8 59.7 448.8 60.0C458.1 61.5 462.3 62.6 472 66.1C477.8 68.2 481.2 69.1 491.2 71.3C493.4 71.7 496.1 72.3 497.2 72.6C499.6 73.1 503.8 73.8 508.8 74.5C513 75.1 513.7 75.2 521.3 77.0C530.9 79.3 531 79.3 530 72.3C526 43.4 536.4 24.4 558.6 20.1C560.2 19.8 562.8 19.2 564.4 18.9C579.6 15.6 600.6 21.4 613.1 32.5C621.6 39.9 624 52.2 619.5 65.0C614.7 78.6 614.7 78.6 613.6 89.0C613 94.1 611.5 97.2 606.4 104.0C597.9 115.4 593.9 118.0 584.5 118.5C577.9 118.8 578.1 118.5 579.5 125.8C579.8 127.7 580.3 130.2 580.5 131.4C580.7 132.8 581.5 134.3 582.8 135.9C588.3 142.5 592.7 152.7 596 166.5C596.4 168.0 596.7 169.3 596.8 169.4C597.4 170.4 608.9 162.3 614.6 156.8C618.9 152.6 618.9 152.6 621.2 145.2C624.9 133.7 626.5 131.1 634.7 122.6C645.5 111.5 652.3 109.8 659.2 116.4C662.5 119.6 664 123.3 666 132.9C669.1 148.3 663 161.6 647.8 172.5C644.9 174.6 639.8 181.0 633.5 190.5C605.2 233.0 588.7 242.7 570 228.2C565.2 224.5 548.4 206.8 544.1 200.8C541.6 197.4 542.3 197.3 534.7 202.3C524.3 209.0 515.1 216.4 508.8 223.0L504.9 227.1L517.8 233.7C550.4 250.3 566.3 262.2 577.5 278.2C579.2 280.7 581.7 284.3 583 286.2C595.8 304.2 584.4 330.5 558 344.3C547.7 349.7 530.9 357.5 527 358.8C522.4 360.2 511.5 364.6 498.5 370.1C491.8 373.0 484.3 376.1 482 377.0C473.4 380.3 472.9 380.9 467.5 393.5C466.2 396.5 460 403.3 454.7 407.6C450.9 410.6 447.7 414.8 443 423.0C432.3 441.7 426.9 446.5 417.1 446.5C401.8 446.5 397.4 435.5 403.3 412.2C404.8 406.2 406.3 400.1 406.6 398.8C406.9 397.4 407.3 395.4 407.5 394.2C410 382.9 410.1 383.5 406.6 386.2C405 387.4 402.3 389.1 400.5 390.0C396.4 392.0 382.5 399.9 377.5 403.0C375.4 404.3 368.8 409.0 362.8 413.5C347.9 424.7 341.9 429.2 334 435.0C319.8 445.4 316.2 450.3 314.2 461.8C313.5 465.4 317 477.3 321.7 487.6C327.6 500.6 327.4 510.0 321.1 516.6C316.8 521.2 309.7 523.2 304.2 521.3ZM313 511.1C317.6 507.7 317.6 502.3 312.7 491.2C306.4 476.7 303.5 466.2 304.5 460.8C307.1 446.0 312 439.1 328.3 427.1C336.4 421.2 342.2 416.8 357.3 405.5C363.3 401.0 369.9 396.3 372 395.0C376.7 392.0 390.5 384.3 395.9 381.5C400.3 379.3 403.8 376.1 408.1 370.6C410.4 367.8 418.2 361.0 420.1 360.4C422.6 359.5 422.9 365.2 421 374.8C420.7 376.1 420.3 378.7 420 380.5C419.4 385.2 418.3 390.7 417 396.5C416.8 397.5 416.4 399.4 416.1 400.8C415.8 402.1 414.3 408.2 412.8 414.2C408.4 431.6 409.4 437.0 417 437.0C422.5 437.0 425.9 433.3 435.1 417.3C439.6 409.5 443.1 404.8 447.1 401.4C455.4 394.3 457.9 391.5 459.5 387.6C464.7 375.0 467.3 372.4 477.8 368.3C480.5 367.2 488.3 364.0 495 361.1C509.8 354.8 514.9 352.8 522.5 350.1C536.3 345.2 559.6 333.2 564.8 328.3C568.5 324.8 575.9 315.1 577.2 311.9C579.5 306.4 578.6 296.9 575.3 292.0C558.8 268.0 547.9 259.5 509 240.0C493.5 232.2 491.9 230.4 495.6 224.0C500.4 215.6 523.8 196.2 537.4 189.3C542.7 186.6 546.8 188.1 551.6 194.7C556.8 201.8 573.3 219.0 577.7 221.9C590 229.9 601.5 220.9 625.8 184.5C632.6 174.3 637.8 168.0 642.2 164.6C655.7 153.9 658.8 147.0 656.2 133.2C653.6 120.1 651.5 119.4 642 129.0C634.6 136.4 633.2 138.8 630.3 148.6C627 159.7 619.8 167.6 605.4 175.9C591 184.3 590.9 184.2 585 163.0C581.9 152.1 579.6 147.1 575 141.5C572.5 138.5 571.2 135.8 570.8 132.8C570.6 131.4 570.3 129.1 570 127.8C567.3 114.3 570.6 109.0 581.8 109.0C589.7 109.0 591.3 108.0 598.2 98.8C603.4 91.8 603.6 91.5 604.1 87.0C605.1 76.7 605.4 75.5 610.2 62.2C614.3 50.9 612 42.9 602.8 36.8C588.9 27.6 578 25.9 558.7 29.9C542.7 33.2 537 46.5 539.8 74.0C541.1 86.9 535.4 90.4 519.5 86.6C511.7 84.7 511 84.6 506.8 84.0C501.8 83.3 497.6 82.6 495.2 82.1C490.8 81.1 486.1 80.1 483.2 79.5C478.9 78.7 474 77.2 468 75.0C459.9 72.0 456 71.0 446.8 69.5C444.8 69.2 442 68.7 440.5 68.5C427.5 66.2 417.4 70.9 403.5 85.5C399.5 89.6 395.2 93.7 394 94.6C392.8 95.5 390.1 97.8 388 99.8C378.6 108.7 366.5 116.0 357.5 118.0C343.4 121.2 339.3 122.8 335.5 126.3C328.4 133.0 332.3 138.9 347.1 143.8C359.2 147.8 360.5 147.3 369.2 135.6C374.4 128.7 375.8 127.8 391.2 121.1C398.1 118.1 409.1 113.1 415.8 110.0C431.5 102.5 431.6 102.5 440.2 107.2C443.6 109.0 449.2 112.0 452.7 113.9C467.9 121.8 467.9 122.4 452.3 158.2C448.7 166.5 443.1 175.5 436.5 183.9C434 187.1 423.2 195.9 416.5 200.3C404.5 208.0 398.6 214.3 392.8 225.5C387.5 235.7 387 238.5 386.1 263.0C385.7 272.5 385.5 273.7 383.8 280.2C380.2 294.1 379 300.9 378 314.0C377.7 317.4 377.3 322.4 377 325.0C376.7 327.6 376.3 332.2 376 335.2C374.8 349.0 373.6 350.7 359.4 358.0C339.9 367.9 332.4 374.7 313.6 399.2C307.6 406.9 293.9 420.0 288.3 423.2C287.2 423.9 282.3 426.0 277.5 428.0C259.6 435.2 251.7 444.6 256.2 453.1C258.5 457.4 267.7 468.7 275.5 476.8C279.7 481.1 287.4 490.5 293.7 499.0C298.7 505.6 301.8 509.3 303.3 510.3C306.7 512.6 310.5 512.8 313 511.1ZM434.4 349.3C428.9 348.0 429 346.7 435.4 336.6C437.4 333.5 441.4 326.2 444.3 320.4C455.9 297.2 455.3 297.5 470.7 302.8C479.9 305.8 480.2 305.9 492.2 308.0C504.6 310.1 504.5 310.4 487.7 323.2C481.1 328.3 473.8 334.0 471.5 336.0C456.7 348.3 446.6 351.9 434.4 349.3ZM456.6 331.5C457.8 330.7 460.4 328.7 462.3 327.1C464.2 325.6 467.3 323.0 469.1 321.5C473.5 318.0 473.5 317.3 468.8 315.4C462.1 312.8 461.6 313.2 455.4 326.3C452 333.5 452.3 334.4 456.6 331.5Z"/>
-    </svg>
-    <canvas class="jx-canvas"></canvas>
-  </div>
+<div class="jx-hero" id="jx-hero">
+<svg class="jx-defs" aria-hidden="true" focusable="false">
+<symbol id="jxs-r" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M66 512c-2-1-6-5-10-10-5-7-17-22-18-22-2-2-20-24-22-28-4-8 4-17 21-24 9-4 13-5 17-8 4-4 17-17 21-22 19-25 26-31 45-40 14-7 15-9 16-22 0-3 1-7 1-10 0-2 1-7 1-10 1-12 2-16 4-28 0-1 1-5 2-8 2-8 2-6 3-29 1-22 10-38 29-50 13-9 20-15 27-25 6-10 6-10 11-22 14-31 14-32 0-39-3-2-9-5-13-7-10-6-9-6-29 4-4 2-13 6-19 8-18 8-19 9-24 16-5 8-9 11-14 10-28-6-31-20-4-26 17-4 25-9 35-19 3-2 6-5 9-7 3-2 5-4 5-4 0-1 2-3 5-6 12-13 23-18 37-16 15 3 18 4 26 7 7 3 10 3 18 5 4 1 9 2 10 2 2 1 7 1 12 2 3 0 3 0 12 2 19 5 21 3 19-24-1-18 7-30 22-32 1-1 4-1 5-2 9-2 21 0 30 5 17 8 20 16 14 32-4 8-5 14-5 17 0 8-1 11-8 19-6 7-8 8-14 8-12 0-15 4-13 19 2 8 2 10 5 13 5 7 8 13 12 27 3 14 5 15 16 9 16-9 24-17 27-28 4-11 8-18 17-25 6-5 10 3 10 18 0 9-1 10-16 24-6 6-10 11-16 20-12 18-26 35-32 37-10 4-15 1-33-19-3-3-6-7-8-9-7-9-10-9-25 1-19 13-34 28-33 34 2 3 2 3 22 14 28 14 44 26 53 38 1 2 3 5 5 7 6 9 7 18 1 27-6 9-9 13-13 15-8 5-31 16-41 20-6 2-15 5-30 12-4 2-9 4-11 5-11 4-14 6-17 13-6 12-5 11-10 15-9 8-12 12-16 19-10 16-12 19-16 21-8 4-13-3-10-14 1-2 1-6 2-9 3-12 6-23 7-31 0-2 1-5 1-6 2-11 2-15 0-16-1 0-11 8-15 14-3 3-5 5-13 9-19 11-30 17-46 31-3 2-8 6-12 8-21 15-26 21-29 33-2 9-1 19 7 36 4 9 5 13 3 17-2 4-6 6-10 4zm145-163c7-3 12-6 21-14 3-2 8-6 12-8 22-17 22-17 5-19-7-2-11-3-19-5-14-5-14-5-24 15-4 7-8 15-10 18-8 12-7 14 6 14 4 0 6 0 9-1z"/></symbol>
+<symbol id="jxs-w" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M307 514c-4-1-7-5-15-14-7-9-14-19-18-23-8-8-18-20-20-24-4-9 5-20 24-27 14-6 23-13 34-27 19-25 27-32 46-42 15-8 15-8 16-22 0-3 1-7 1-10 0-3 1-8 1-11 1-13 2-20 6-34 2-6 2-8 2-17 1-25 2-27 7-37 6-12 13-20 25-28 17-10 26-22 34-40 16-35 16-35 2-42-4-2-9-5-12-7-9-5-9-5-25 3-7 4-17 8-24 11-15 7-16 7-20 13-9 13-12 14-24 10-17-6-21-13-13-21 5-4 8-6 24-9 8-2 21-9 30-18 2-2 4-4 6-5 1-1 5-5 9-10 15-14 25-19 37-17 2 1 5 1 7 2 9 1 13 2 21 5 6 2 11 4 15 5 3 0 8 1 12 2 3 1 7 1 12 2 4 1 5 1 13 3 7 1 15 1 16 0 1-2 2-8 2-11-3-28 4-42 21-46 17-4 25-3 37 3 16 8 21 17 16 31-5 14-5 15-6 25 0 5-1 5-6 12-8 10-10 12-18 12-10 0-13 4-10 17 0 1 1 3 1 5 0 3 1 5 4 9 5 5 7 10 10 21 5 19 5 19 17 12 15-9 21-15 24-26 3-11 5-13 13-21 9-9 9-9 13-6 2 3 3 4 4 13 2 5 1 12-1 16-1 3-10 12-15 16-3 2-8 9-14 18-21 31-35 44-45 41-6-2-23-17-33-30-6-8-8-8-21 0-18 12-33 26-33 32 0 3 2 4 13 10 39 20 51 29 68 54 9 14-2 34-24 46-13 6-24 12-31 14-7 3-12 5-27 11-7 3-15 6-17 7-10 4-12 6-16 18-2 3-7 9-14 14-3 3-6 8-11 16-12 20-19 26-26 18-4-4-4-7 0-23 1-6 3-13 3-14 1-2 1-4 2-5 0-1 0-3 0-4 1-2 1-5 2-6 0-1 0-3 0-4 0-1 0-2 0-3 2-4 3-15 2-15-1 0-8 7-10 9-5 6-10 10-14 13-6 2-19 10-24 13-2 1-9 6-15 11-15 11-21 15-29 21-15 11-19 17-22 32 0 5 2 16 9 30 5 11 5 16 0 20-3 3-5 4-8 3zm143-167c6-2 13-6 20-11 2-2 8-7 13-11 18-14 18-14 14-14-1 0-3-1-5-1-1 0-4-1-5-1-6-1-8-1-16-4-15-5-14-6-25 16-3 6-7 13-8 15-4 6-6 9-6 10 0 2 14 3 18 1z"/></symbol>
+<symbol id="jxs-n" viewBox="0 0 928 540" overflow="visible"><path fill-rule="evenodd" d="M562 512c-3-1-6-4-11-12-9-10-15-19-21-24-7-9-16-19-18-23-4-8 5-19 21-25 8-3 13-6 17-9 5-4 15-14 18-19 21-26 28-32 44-40 18-9 19-10 20-26 0-3 1-7 1-10 0-3 1-7 1-11 1-11 2-20 6-32 2-8 2-11 2-21 1-21 1-24 7-35 6-11 11-17 21-23 17-11 25-19 34-35 1-1 3-7 5-12 15-33 15-33-1-42-22-11-19-11-34-4-10 5-10 5-12 3-4-4-14-5-20-2-9 4-21 20-24 30-3 7-4 7-14 4-25-8-21-20 8-26 10-2 22-9 32-18 2-2 5-5 6-6 2-1 6-5 10-9 14-15 24-19 37-17 1 1 4 1 6 2 8 1 14 2 22 5 4 2 10 3 13 4 2 1 7 1 9 2 7 1 8 2 13 3 6 0 10 1 16 3 16 4 21 0 20-15-3-17 0-30 8-37 3-3 6-4 18-7 14-2 31 3 41 12 4 4 5 7 5 12 0 6 0 7-3 15-3 7-4 10-5 17 0 7-1 8-5 14-8 10-9 11-17 11-11 0-15 5-12 19 0 1 1 4 1 5 1 3 2 6 5 9 4 6 6 11 10 25 5 16 6 17 18 10 8-5 11-7 18-14 6-6 6-6 9-16 3-9 3-10 11-18 9-9 12-9 14 5 2 13 0 19-12 29-6 5-11 11-17 20-25 38-37 47-50 39-4-4-20-20-26-28-5-7-9-8-16-3-19 11-41 31-41 37 0 4 3 6 14 12 34 16 51 29 60 42 2 2 4 6 6 8 4 5 4 6 4 14 0 7 0 8-6 15-7 11-11 14-34 25-9 4-10 4-22 8-3 2-11 5-17 8-6 2-13 5-16 6-16 6-17 8-23 19-2 7-4 9-13 17-4 3-7 6-11 13-1 3-4 7-5 10-7 11-13 15-19 10-3-3-3-7 1-22 3-12 5-23 7-33 0-1 1-4 1-6 1-6 1-13 0-13-2-1-9 6-14 11-5 6-6 7-12 10-19 10-33 20-50 33-2 2-7 5-11 8-21 15-26 21-29 36-1 7 1 16 7 31 4 8 4 10 4 14 0 6-4 10-10 8zm144-163c7-2 14-6 24-15 2-2 8-7 14-11 17-13 17-13 1-15-7-2-11-3-15-4-19-7-18-8-31 19-2 5-5 10-7 12-5 9-7 13-4 13 4 2 14 2 18 1z"/></symbol>
+<linearGradient id="jxg-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f03653"/><stop offset=".45" stop-color="#cc1230"/><stop offset="1" stop-color="#8c0a21"/></linearGradient>
+<linearGradient id="jxg-n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b62d6"/><stop offset=".45" stop-color="#0d3290"/><stop offset="1" stop-color="#061d57"/></linearGradient>
+<linearGradient id="jxg-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef2f9"/><stop offset="1" stop-color="#c7d1e5"/></linearGradient>
+<linearGradient id="jxg-s" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="110"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-500 -150;1150 300;1150 300" keyTimes="0;.4;1" dur="7s" begin="1.8s" repeatCount="indefinite"/></linearGradient>
+</svg>
 
-  <div class="jx-inner">
-    <div class="jx-copy">
-      <p class="jx-kicker"><span class="jx-dot"></span>Summer running camp &middot; Birmingham, AL</p>
-      <h1 class="jx-title">Turn your athlete into a <span class="jx-accent">faster</span>, more confident runner.</h1>
-      <p class="jx-lede">Coached training all summer for middle and high school runners of every level, from the 400 to the marathon.</p>
-      <div class="jx-actions">
-        <a class="jx-btn jx-btn--primary" href="/store">Register now
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </a>
-        <a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
-      </div>
-    </div>
-
-    <div class="jx-foot">
-    <dl class="jx-stats">
-      <div class="jx-stat"><dt>Athletes coached</dt><dd data-count="125" data-suffix="+">125+</dd></div>
-      <div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd data-count="90" data-suffix=" sec">90 sec</dd></div>
-      <div class="jx-stat"><dt>Coached sessions</dt><dd data-count="19">19</dd></div>
-    </dl>
-    </div>
-  </div>
-
-  <div class="jx-cue" aria-hidden="true"><span></span>Scroll</div>
+<div class="jx-set" aria-hidden="true">
+<span class="jx-key"></span><span class="jx-beam"></span><span class="jx-rim jx-rim--r"></span><span class="jx-rim jx-rim--b"></span><span class="jx-floor"></span><span class="jx-contact"></span>
+<div class="jx-scene"><div class="jx-turn"><div class="jx-logo">
+<svg class="jx-wall"><use href="#jxs-r"/><use href="#jxs-w"/><use href="#jxs-n"/></svg>
+<div class="jx-r jx-r--r"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-r"/></svg><svg style="--z:7"><use href="#jxs-r"/></svg><svg style="--z:6"><use href="#jxs-r"/></svg><svg style="--z:5"><use href="#jxs-r"/></svg><svg style="--z:4"><use href="#jxs-r"/></svg><svg style="--z:3"><use href="#jxs-r"/></svg><svg style="--z:2"><use href="#jxs-r"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-r"/></svg><svg class="jx-face"><use href="#jxs-r"/></svg><svg class="jx-sheen"><use href="#jxs-r"/></svg></div></div></div>
+<div class="jx-r jx-r--w"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-w"/></svg><svg style="--z:7"><use href="#jxs-w"/></svg><svg style="--z:6"><use href="#jxs-w"/></svg><svg style="--z:5"><use href="#jxs-w"/></svg><svg style="--z:4"><use href="#jxs-w"/></svg><svg style="--z:3"><use href="#jxs-w"/></svg><svg style="--z:2"><use href="#jxs-w"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-w"/></svg><svg class="jx-face"><use href="#jxs-w"/></svg><svg class="jx-sheen"><use href="#jxs-w"/></svg></div></div></div>
+<div class="jx-r jx-r--n"><div class="jx-in"><div class="jx-bob"><svg style="--z:8"><use href="#jxs-n"/></svg><svg style="--z:7"><use href="#jxs-n"/></svg><svg style="--z:6"><use href="#jxs-n"/></svg><svg style="--z:5"><use href="#jxs-n"/></svg><svg style="--z:4"><use href="#jxs-n"/></svg><svg style="--z:3"><use href="#jxs-n"/></svg><svg style="--z:2"><use href="#jxs-n"/></svg><svg class="jx-lip" style="--z:1"><use href="#jxs-n"/></svg><svg class="jx-face"><use href="#jxs-n"/></svg><svg class="jx-sheen"><use href="#jxs-n"/></svg></div></div></div>
+</div></div></div>
 </div>
 
+<div class="jx-inner">
+<div class="jx-copy">
+<p class="jx-kicker"><span class="jx-dot"></span>Summer running camp &middot; Birmingham, AL</p>
+<h1 class="jx-title">Turn your athlete into a <span class="jx-accent">faster</span>, more confident runner.</h1>
+<p class="jx-lede">Coached training all summer for middle and high school runners of every level, from the 400 to the marathon.</p>
+<div class="jx-actions">
+<a class="jx-btn jx-btn--primary" href="/store">Register now <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<a class="jx-btn jx-btn--ghost" href="/private-coaching">Private coaching</a>
+</div>
+</div>
+<div class="jx-foot">
+<dl class="jx-stats">
+<div class="jx-stat"><dt>Athletes coached</dt><dd>125+</dd></div>
+<div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd>90 sec</dd></div>
+<div class="jx-stat"><dt>Coached sessions</dt><dd>19</dd></div>
+</dl>
+</div>
+</div>
 
-<script type="module">
-  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
-  const hero = document.querySelector('[data-jx-hero]');
-  if (hero && !hero.dataset.jxStarted) {
-    hero.dataset.jxStarted = '1';
-    start(hero).catch((error) => {
-      hero.classList.add('jx-flat-now');
-      console.warn('Jordan XC hero is showing the flat logo:', error);
-    });
-  }
-
-  async function start(hero) {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const fit = () => fullWidth(hero);
-    fit();
-    addEventListener('resize', fit);
-    document.fonts?.ready.then(fit);
-    countUp(hero, reduce);
-
-    const probe = document.createElement('canvas');
-    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { hero.classList.add('jx-flat-now'); return; }
-
-    const THREE = await import(THREE_URL);
-    const canvas = hero.querySelector('.jx-canvas');
-    const small = Math.min(innerWidth, innerHeight) < 600;
-
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setClearColor(0x000000, 0);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.75 : 2));
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.VSMShadowMap;
-
-    const scene = new THREE.Scene();
-    scene.environment = studio(THREE, renderer);
-    scene.environmentIntensity = 0.9;
-
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    const CAMERA = new THREE.Vector3(0, 0.9, 16);
-
-    // Materials: glossy enamel runners and a polished navy outline.
-    const enamel = (color, extra) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, ...extra });
-    const mats = {
-      red: enamel(0xc9102e, { roughness: 0.32 }),
-      white: enamel(0xffffff, { roughness: 0.3, clearcoat: 0.85 }),
-      ring: enamel(0x0a2d7c, { roughness: 0.2, metalness: 0.45, clearcoat: 0.6 }),
-      navy: enamel(0x082a76, { roughness: 0.28, metalness: 0.1 }),
-    };
-
-    const paths = {};
-    hero.querySelectorAll('.jx-flat path').forEach((p) => (paths[p.dataset.part] = p.getAttribute('d')));
-
-    // The three runners, each its own piece so they can move apart. Leader first.
-    const rig = new THREE.Group();
-    const logo = new THREE.Group();
-    rig.add(logo);
-    scene.add(rig);
-    const runners = [
-      { parts: [['navy', 0.3]], z: 0.5, run: 3.4, spread: 0.9, delay: 0 },
-      { parts: [['ring', 0.4], ['white', 0.3]], z: 0, run: 2.2, spread: 0.1, delay: 0.12 },
-      { parts: [['red', 0.3]], z: -0.5, run: 1.2, spread: -0.7, delay: 0.24 },
-    ].map((runner) => {
-      const group = new THREE.Group();
-      const geos = runner.parts.map(([part, depth]) => [part, extrude(THREE, paths[part], depth)]);
-      const box = new THREE.Box3();
-      geos.forEach(([, g]) => { g.computeBoundingBox(); box.union(g.boundingBox); });
-      const centre = box.getCenter(new THREE.Vector3());
-      geos.forEach(([part, g]) => {
-        g.translate(-centre.x, -centre.y, 0);
-        const mesh = new THREE.Mesh(g, mats[part]);
-        mesh.castShadow = true;
-        group.add(mesh);
-      });
-      logo.add(group);
-      return { ...runner, group, base: new THREE.Vector3(centre.x, centre.y, runner.z) };
-    });
-
-    // Shadow catchers: a floor and the studio wall behind.
-    const catcher = (opacity) => new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity }));
-    const floor = catcher(0.42);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -2.62;
-    floor.receiveShadow = true;
-    const wall = catcher(0.22);
-    wall.position.z = -2.4;
-    wall.receiveShadow = true;
-    rig.add(floor, wall);
-
-    // Studio lights: a soft key from high front-left, red and blue rims behind.
-    const key = new THREE.SpotLight(0xffffff, 0, 0, 0.46, 0.9, 2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
-    key.shadow.radius = 10;
-    key.shadow.blurSamples = 16;
-    key.shadow.bias = -0.0004;
-    key.shadow.camera.near = 2;
-    key.shadow.camera.far = 60;
-    const rimRed = new THREE.SpotLight(0xff2d4b, 0, 0, 0.6, 1, 2);
-    const rimBlue = new THREE.SpotLight(0x4a78ff, 0, 0, 0.6, 1, 2);
-    [key, rimRed, rimBlue].forEach((light) => { scene.add(light, light.target); light.target.position.copy(rig.position); });
-    const fill = new THREE.HemisphereLight(0xbfd3ff, 0x0a1430, 0.35);
-    scene.add(fill);
-
-    let scale = 1;
-    function layout() {
-      const w = hero.clientWidth, h = hero.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.position.copy(CAMERA);
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      const tall = getComputedStyle(hero).getPropertyValue('--jx-layout').trim() === 'tall';
-      const vh = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * CAMERA.z;
-      const vw = vh * camera.aspect;
-      const perPx = vh / h;
-      const head = parseFloat(getComputedStyle(hero).getPropertyValue('--jx-head')) || 0;
-      if (tall) {
-        // The logo fills the space between the header and the words.
-        const top = parseFloat(getComputedStyle(hero.querySelector('.jx-inner')).paddingTop) || h * 0.44;
-        const room = Math.max(top - head, h * 0.25);
-        scale = Math.min((vw * 0.88) / 9.3, (room * 0.8 * perPx) / 5.4);
-        rig.position.set(0, (h / 2 - head - room * 0.5) * perPx, 0);
-      } else {
-        const room = h - head;
-        scale = Math.min((vw * 0.47) / 9.3, (room * 0.58 * perPx) / 5.4);
-        rig.position.set(vw * 0.205, vh * 0.02 - head * 0.5 * perPx, 0);
-      }
-      rig.scale.setScalar(scale);
-    }
-    layout();
-    // With reduced motion the logo sits still, so it is drawn only when the size changes.
-    const relayout = () => { layout(); if (reduce) requestAnimationFrame(frame); };
-    new ResizeObserver(relayout).observe(hero);
-    addEventListener('resize', relayout);
-    document.fonts?.ready.then(relayout);
-
-    // Where the reader is: pointer for a little parallax, scroll for the exit.
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    if (!reduce) {
-      hero.addEventListener('pointermove', (event) => {
-        const r = hero.getBoundingClientRect();
-        pointer.tx = ((event.clientX - r.left) / r.width) * 2 - 1;
-        pointer.ty = ((event.clientY - r.top) / r.height) * 2 - 1;
-      });
-      hero.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; });
-    }
-    const progress = () => {
-      if (reduce) return 0;
-      const r = hero.getBoundingClientRect();
-      return Math.min(1, Math.max(0, -r.top / (r.height * 0.85)));
-    };
-
-    const clamp01 = (v) => Math.min(1, Math.max(0, v));
-    const outExpo = (v) => (v >= 1 ? 1 : 1 - Math.pow(2, -10 * v));
-    const inOut = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
-    const tmp = new THREE.Vector3();
-
-    // The entrance runs on the clock, so a slow phone sees it at the same pace.
-    let introStart = null;
-    let last = performance.now();
-    let running = false;
-    let ready = false;
-
-    function frame(now) {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      if (introStart === null) introStart = now;
-      const intro = reduce ? 10 : (now - introStart) / 1000;
-      const t = now / 1000;
-      const p = inOut(progress());
-      hero.style.setProperty('--jx-p', p.toFixed(4));
-
-      pointer.x += (pointer.tx - pointer.x) * 0.05;
-      pointer.y += (pointer.ty - pointer.y) * 0.05;
-      const still = reduce ? 0 : 1;
-
-      runners.forEach((r, i) => {
-        const k = outExpo(clamp01((intro - r.delay) / 1.5));
-        r.group.position.set(
-          r.base.x - (1 - k) * 11 + p * r.run,
-          r.base.y + still * Math.sin(t * 2.4 + i * 1.7) * 0.025,
-          r.base.z + p * r.spread
-        );
-        r.group.rotation.z = (1 - k) * -0.22;
-      });
-      logo.rotation.y = -0.42 + still * Math.sin(t * 0.35) * 0.09 + pointer.x * 0.16 - p * 0.55;
-      logo.rotation.x = pointer.y * 0.06;
-      logo.position.y = still * Math.sin(t * 0.9) * 0.05;
-
-      // Lights come up like a studio switching on, and the key drifts so
-      // highlights travel across the glossy edges.
-      const on = reduce ? 1 : clamp01(intro / 1.3);
-      const s = scale;
-      const sweep = still * Math.sin(t * 0.3) * 0.9;
-      key.intensity = 640 * s * s * on;
-      key.position.copy(rig.position).add(tmp.set((-6 + sweep * 2) * s, 9 * s, 11 * s));
-      rimRed.intensity = 200 * s * s * on * (1 + p * 0.3);
-      rimRed.position.copy(rig.position).add(tmp.set(-8 * s, 3 * s, -5 * s));
-      rimBlue.intensity = 220 * s * s * on * (1 + p * 0.3);
-      rimBlue.position.copy(rig.position).add(tmp.set(8 * s, 4 * s, -4 * s));
-      [key, rimRed, rimBlue].forEach((light) => light.target.position.copy(rig.position));
-      camera.position.set(CAMERA.x, CAMERA.y, CAMERA.z - p * 2.2);
-
-      renderer.render(scene, camera);
-      if (!ready) { ready = true; hero.classList.add('jx-ready'); }
-      if (running) requestAnimationFrame(frame);
-    }
-
-    function setRunning(on) {
-      if (on === running) return;
-      running = on;
-      if (on) { last = performance.now(); requestAnimationFrame(frame); }
-    }
-    canvas.addEventListener('webglcontextlost', () => { hero.classList.remove('jx-ready'); setRunning(false); });
-    if (reduce) { requestAnimationFrame(frame); return; }
-    let inView = true;
-    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; setRunning(inView && !document.hidden); }).observe(hero);
-    document.addEventListener('visibilitychange', () => setRunning(inView && !document.hidden));
-    setRunning(true);
-  }
-
-  // A soft studio to reflect in: a dark room with big softboxes.
-  function studio(THREE, renderer) {
-    const room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.BoxGeometry(24, 24, 24), new THREE.MeshBasicMaterial({ color: 0x0a1530, side: THREE.BackSide })));
-    const box = (w, h, color, power, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
-      m.position.set(x, y, z);
-      m.lookAt(0, 0, 0);
-      room.add(m);
-    };
-    box(12, 5, 0xffffff, 5, 0, 11, 3);
-    box(3, 14, 0xffffff, 3.5, -11, 1, 4);
-    box(3, 14, 0xdbe5ff, 2.5, 11, 1, -1);
-    box(10, 3, 0xffffff, 1.2, 0, -3, 11);
-    box(4, 9, 0xff4a62, 2.2, -8, 2, -11);
-    box(4, 9, 0x4d7bff, 2.2, 8, 2, -11);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const texture = pmrem.fromScene(room, 0.03).texture;
-    pmrem.dispose();
-    return texture;
-  }
-
-  // One runner piece from its outline: solid, with rounded front and back edges.
-  function extrude(THREE, d, depth) {
-    const path = new THREE.ShapePath();
-    const re = /([MLCZ])([^MLCZ]*)/g;
-    let m;
-    while ((m = re.exec(d))) {
-      const n = m[2].trim() ? m[2].trim().split(/[\s,]+/).map(Number) : [];
-      const X = (i) => (n[i] - 464) * 0.01;
-      const Y = (i) => -(n[i + 1] - 270) * 0.01;
-      if (m[1] === 'M') path.moveTo(X(0), Y(0));
-      else if (m[1] === 'L') path.lineTo(X(0), Y(0));
-      else if (m[1] === 'C') path.bezierCurveTo(X(0), Y(0), X(2), Y(2), X(4), Y(4));
-    }
-    const geometry = new THREE.ExtrudeGeometry(path.toShapes(false), {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.04,
-      bevelSize: 0.028,
-      bevelSegments: 4,
-      curveSegments: 10,
-    });
-    geometry.translate(0, 0, -depth / 2);
-    return geometry;
-  }
-
-  // Squarespace sets a Code block inside its page margins; stretch it edge to edge.
-  function fullWidth(hero) {
-    hero.style.marginLeft = '0px';
-    hero.style.width = '100%';
-    const left = hero.getBoundingClientRect().left;
-    hero.style.marginLeft = -left + 'px';
-    hero.style.width = document.documentElement.clientWidth + 'px';
-    // A see-through site header sits over the top of the hero; leave room for it.
-    const header = document.getElementById('header');
-    if (header) {
-      const heroTop = hero.getBoundingClientRect().top;
-      const overlap = scrollY < 5
-        ? header.getBoundingClientRect().bottom - heroTop
-        : header.offsetHeight - (heroTop + scrollY);
-      hero.style.setProperty('--jx-head', Math.max(0, Math.round(overlap)) + 'px');
-    }
-  }
-
-  // The numbers count up once, when they first come into view.
-  function countUp(hero, reduce) {
-    if (reduce || !('IntersectionObserver' in window)) return;
-    const cells = hero.querySelectorAll('[data-count]');
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      io.disconnect();
-      const t0 = performance.now();
-      const tick = (now) => {
-        const k = Math.min(1, (now - t0) / 1600);
-        const eased = 1 - Math.pow(1 - k, 3);
-        cells.forEach((cell) => {
-          const value = Math.round(Number(cell.dataset.count) * eased);
-          cell.textContent = value + (cell.dataset.suffix || '');
-        });
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }, { threshold: 0.6 });
-    io.observe(hero.querySelector('.jx-stats'));
-  }
-</script>
+<div class="jx-cue" aria-hidden="true"><span></span>Scroll</div>
+</div>
