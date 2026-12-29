@@ -134,6 +134,7 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 @property --jx-n{syntax:'<integer>';inherits:false;initial-value:0}
 #jx-page .jx-num{position:relative;display:inline-block;color:transparent!important;text-shadow:none!important;--jx-n:var(--to);counter-reset:jxn var(--jx-n)}
 #jx-page .jx-num::after{content:counter(jxn);content:counter(jxn) / "";position:absolute;left:0;top:0;color:var(--jx-numc,#fff)}
+#jx-page .jx-num--ss::after{content:counter(jxn,decimal-leading-zero);content:counter(jxn,decimal-leading-zero) / ""}
 #jx-hero .jx-num{animation:jx-count 1.8s .7s cubic-bezier(.2,.7,.2,1) both}
 @keyframes jx-count{from{--jx-n:0}}
 
@@ -356,7 +357,7 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 <div class="jx-foot">
 <dl class="jx-stats">
 <div class="jx-stat"><dt>Athletes coached</dt><dd><span class="jx-num" style="--to:125">125</span>+</dd></div>
-<div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd><span class="jx-num" style="--to:90">90</span> sec</dd></div>
+<div class="jx-stat"><dt>Avg. 2-mile improvement</dt><dd>1:<span class="jx-num jx-num--ss" style="--to:30">30</span></dd></div>
 <div class="jx-stat"><dt>Coached sessions</dt><dd><span class="jx-num" style="--to:19">19</span></dd></div>
 </dl>
 </div>
@@ -457,7 +458,7 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 <div>
 <p class="jx-role">Founder / Owner</p>
 <h3 class="jx-name">Will Jordan</h3>
-<p class="jx-p">The training leader is Will Jordan, a Vestavia Hills varsity graduate and a rising senior on the Samford University cross country and track team. This summer marks Will&rsquo;s 5th year leading his clinic, where he continues to bring a wealth of experience, energy, and passion to the athletes he coaches with a deep understanding of distance running and a commitment to helping young athletes improve both mentally and physically.</p>
+<p class="jx-p">The training leader is Will Jordan, a Vestavia Hills varsity graduate and a senior on the Samford University cross country and track team. This summer marks Will&rsquo;s 5th year leading his clinic, where he continues to bring a wealth of experience, energy, and passion to the athletes he coaches with a deep understanding of distance running and a commitment to helping young athletes improve both mentally and physically.</p>
 <p class="jx-pb-t">Personal bests</p>
 <ul class="jx-pbs"><li><span>1500m</span><b>3:57</b></li><li><span>3K</span><b>8:21</b></li><li><span>5K</span><b>14:34</b></li><li><span>8K XC</span><b>25:11</b></li></ul>
 </div>
