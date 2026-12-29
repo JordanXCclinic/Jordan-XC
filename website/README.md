@@ -56,3 +56,20 @@ tags. Numbers that count up have the number twice, e.g.
 shell), `page.css` (the sections' styles) and `sections.html` (their words).
 The results chart's numbers are in `RESULTS` in `build.py`. After changing any
 of them, run `python3 website/home-src/build.py` to rebuild `home-page.html`.
+
+## Google search code
+
+Two small pieces of code that tell Google, in its own format, who the clinic
+is and when the summer clinic runs, so search results can show the dates,
+place and price. Visitors never see them, and they aren't code blocks, so no
+"Embedded scripts" card appears.
+
+- `search-code-every-page.html`: the clinic itself (name, logo, area served,
+  social accounts). **Website → Pages → Custom Code → Code Injection → Header**,
+  under the Google tag.
+- `search-code-homepage.html`: the 2027 summer clinic (dates, Veterans Park,
+  $425, registration link). The homepage's **gear → Advanced → Page Header
+  Code Injection**. Update the year, dates, price and link each season.
+
+Check them with Google's Rich Results Test (search.google.com/test/rich-results)
+on jordanxcclinic.com once they're pasted in.
