@@ -57,6 +57,19 @@ shell), `page.css` (the sections' styles) and `sections.html` (their words).
 The results chart's numbers are in `RESULTS` in `build.py`. After changing any
 of them, run `python3 website/home-src/build.py` to rebuild `home-page.html`.
 
+## FAQ page — `faq-page.html`
+
+The whole FAQ page as one Code block, built by `faq-src/build.py` from the
+questions and answers listed in it. A dark top with the season's key facts,
+then five groups of questions. Each answer slides open and closed when its
+question is tapped (plain HTML and CSS, no scripts). The top leaves room for
+the site menu using the height Squarespace reports for it.
+
+To put it on the site: **Pages → FAQ → Edit**, delete the old heading and both
+question lists, then **Add Block → Code**, paste all of `faq-page.html`, and
+**Save**. To change a question, edit `GROUPS` in `faq-src/build.py` and run
+`python3 website/faq-src/build.py`, or edit the words in the code block.
+
 ## Google search code
 
 Two small pieces of code that tell Google, in its own format, who the clinic
