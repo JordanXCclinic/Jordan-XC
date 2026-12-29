@@ -63,14 +63,29 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 #jx-hero .jx-title{margin:0!important;font-family:'Anton','Oswald',Impact,sans-serif!important;font-weight:400!important;font-size:clamp(40px,4.5vw,70px)!important;line-height:1.02!important;letter-spacing:.005em!important;text-transform:uppercase!important;color:#fff!important;text-wrap:balance}
 #jx-hero .jx-accent{color:transparent!important;background:linear-gradient(100deg,#ff4d63 0%,var(--jx-red) 45%,#ff7a8a 100%);-webkit-background-clip:text;background-clip:text}
 #jx-hero .jx-lede{margin:20px 0 0!important;max-width:470px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:clamp(16px,1.25vw,19px)!important;line-height:1.55!important;color:var(--jx-muted)!important}
-#jx-page .jx-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-#jx-page .jx-btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important;line-height:1!important;text-decoration:none!important;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
-#jx-page .jx-btn svg{width:18px;height:18px;transition:transform .2s ease}
-#jx-page .jx-btn--primary{color:#fff!important;background:var(--jx-red);box-shadow:0 10px 30px rgba(201,16,46,.45),inset 0 1px 0 rgba(255,255,255,.25)}
-#jx-page .jx-btn--primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(201,16,46,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+#jx-page .jx-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:16px 12px;margin-top:30px;padding-bottom:5px}
+#jx-page .jx-btn{position:relative;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;font-weight:700!important;letter-spacing:.02em!important;line-height:1!important;text-decoration:none!important;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transform:translateY(0);transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s cubic-bezier(.2,.8,.2,1),background-color .24s ease}
+#jx-page .jx-btn svg{width:18px;height:18px;transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+/* 3D press: each button sits on its own edge. Hover lifts it; pressing pushes it down onto the edge. */
+#jx-page .jx-btn--primary{--edge:#8a0a1f;color:#fff!important;background:linear-gradient(180deg,#e0213f 0%,#c9102e 100%);box-shadow:0 5px 0 var(--edge),0 14px 26px -8px rgba(201,16,46,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+#jx-page .jx-btn--ghost{--edge:rgba(255,255,255,.16);color:#fff!important;border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.07);box-shadow:0 5px 0 var(--edge),0 14px 26px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14)}
+@media (hover:hover){
+#jx-page .jx-btn--primary:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--edge),0 20px 32px -10px rgba(201,16,46,.65),inset 0 1px 0 rgba(255,255,255,.3)}
+#jx-page .jx-btn--ghost:hover{transform:translateY(-2px);background:rgba(255,255,255,.13);box-shadow:0 7px 0 var(--edge),0 20px 30px -12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14)}
 #jx-page .jx-btn--primary:hover svg{transform:translateX(3px)}
-#jx-page .jx-btn--ghost{color:#fff!important;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.04)}
-#jx-page .jx-btn--ghost:hover{background:rgba(255,255,255,.12);transform:translateY(-2px)}
+}
+#jx-page .jx-btn--primary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge),0 4px 10px -4px rgba(201,16,46,.5),inset 0 1px 0 rgba(255,255,255,.2);transition-duration:.07s}
+#jx-page .jx-btn--ghost:active{transform:translateY(4px);background:rgba(255,255,255,.1);box-shadow:0 1px 0 var(--edge),0 4px 10px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);transition-duration:.07s}
+#jx-page .jx-btn--sm{min-height:44px;padding:0 20px;font-size:15px!important}
+#jx-page .jx-btn--sm.jx-btn--primary{box-shadow:0 4px 0 var(--edge),0 12px 22px -8px rgba(201,16,46,.55),inset 0 1px 0 rgba(255,255,255,.3)}
+@media (hover:hover){#jx-page .jx-btn--sm.jx-btn--primary:hover{box-shadow:0 6px 0 var(--edge),0 18px 28px -10px rgba(201,16,46,.6),inset 0 1px 0 rgba(255,255,255,.3)}}
+#jx-page .jx-btn--sm.jx-btn--primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge),0 4px 10px -4px rgba(201,16,46,.5),inset 0 1px 0 rgba(255,255,255,.2)}
+/* Phones have no hover, and an iPhone shows :active only when the page listens for touches, so a tap shows the press through :hover there. */
+@media (hover:none){
+#jx-page .jx-btn--primary:hover{transform:translateY(4px);box-shadow:0 1px 0 var(--edge),0 4px 10px -4px rgba(201,16,46,.5),inset 0 1px 0 rgba(255,255,255,.2);transition-duration:.07s}
+#jx-page .jx-btn--ghost:hover{transform:translateY(4px);background:rgba(255,255,255,.1);box-shadow:0 1px 0 var(--edge),0 4px 10px -6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);transition-duration:.07s}
+#jx-page .jx-btn--sm.jx-btn--primary:hover{transform:translateY(3px)}
+}
 #jx-page .jx-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #jx-hero .jx-stats{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0!important}
 #jx-hero .jx-stat{display:flex;flex-direction:column-reverse;gap:4px;padding-left:16px;border-left:2px solid rgba(255,255,255,.18)}
