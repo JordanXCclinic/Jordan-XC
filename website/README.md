@@ -73,10 +73,12 @@ question lists, then **Add Block → Code**, paste all of `faq-page.html`, and
 ## Free training plan review page — `plan-review-page.html`
 
 A New Year giveback page that collects leads: parents ask for a free review of
-their runner's training and Will emails back three tips. The top of the page is
-one Code block (no scripts). The form itself is Squarespace's own **Form**
-block, in the section right under it, because that is what saves the answers;
-the code restyles that form to match.
+their runner's training and Will emails back three tips. It looks like the
+Private Coaching page and uses the same styles (navy panels, red tag, Anton
+headlines, white cards). The page is one Code block (no scripts). The form
+itself is Squarespace's own **Form** block, because that is what saves the
+answers and emails Will each one; it keeps the site's own form style, as on
+Private Coaching.
 
 1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-plan-review`.
 2. **Edit → Add Block → Code**, paste all of `plan-review-page.html`, **Save**.
