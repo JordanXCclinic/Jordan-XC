@@ -70,6 +70,23 @@ question lists, then **Add Block → Code**, paste all of `faq-page.html`, and
 **Save**. To change a question, edit `GROUPS` in `faq-src/build.py` and run
 `python3 website/faq-src/build.py`, or edit the words in the code block.
 
+## Free training plan review page — `plan-review-page.html`
+
+A New Year giveback page that collects leads: parents ask for a free review of
+their runner's training and Will emails back three tips. The top of the page is
+one Code block (no scripts). The form itself is Squarespace's own **Form**
+block, in the section right under it, because that is what saves the answers;
+the code restyles that form to match.
+
+1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-plan-review`.
+2. **Edit → Add Block → Code**, paste all of `plan-review-page.html`, **Save**.
+3. **Add Section** under it, then **Add Block → Form**. Fields: parent first
+   name and email (required), runner's grade next fall, what their running
+   looks like now, goal for next season, how did you hear about us, and an
+   "Email me Jordan XC Clinic news too" checkbox. No health questions.
+4. In the form's **Storage**, connect Google Drive and set the email to
+   will@jordanxcclinic.com.
+
 ## Google search code
 
 Two small pieces of code that tell Google, in its own format, who the clinic
