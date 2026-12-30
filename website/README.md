@@ -80,7 +80,7 @@ itself is Squarespace's own **Form** block, because that is what saves the
 answers and emails Will each one; it keeps the site's own form style, as on
 Private Coaching.
 
-1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-plan-review`.
+1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-training-review`.
 2. **Edit → Add Block → Code**, paste all of `plan-review-page.html`, **Save**.
 3. **Add Block → Form**, anywhere in the same section: the code moves the form
    right under itself, so it doesn't matter where the editor drops it (a form
