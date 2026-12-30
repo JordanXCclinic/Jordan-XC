@@ -81,7 +81,7 @@ the code restyles that form to match.
 1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-plan-review`.
 2. **Edit → Add Block → Code**, paste all of `plan-review-page.html`, **Save**.
 3. **Add Section** under it, then **Add Block → Form**. Fields: parent first
-   name and email (required), runner's grade next fall, what their running
+   name and email (required), current grade in school, what their running
    looks like now, goal for next season, how did you hear about us, and an
    "Email me Jordan XC Clinic news too" checkbox. No health questions.
 4. In the form's **Storage**, connect Google Drive and set the email to
