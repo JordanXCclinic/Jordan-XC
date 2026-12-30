@@ -80,7 +80,9 @@ the code restyles that form to match.
 
 1. **Pages → + → Blank page**, named "Free Plan Review", URL `/free-plan-review`.
 2. **Edit → Add Block → Code**, paste all of `plan-review-page.html`, **Save**.
-3. **Add Section** under it, then **Add Block → Form**. Fields: parent first
+3. **Add Block → Form**, anywhere in the same section: the code moves the form
+   right under itself, so it doesn't matter where the editor drops it (a form
+   in its own section under the code works too). Fields: parent first
    name and email (required), current grade in school, what their running
    looks like now, goal for next season, how did you hear about us, and an
    "Email me Jordan XC Clinic news too" checkbox. No health questions.
