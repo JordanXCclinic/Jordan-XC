@@ -8,6 +8,22 @@ import * as Notifications from 'expo-notifications';
 // web build, so this has to be a no-op rather than a crash.
 const SUPPORTED = Platform.OS !== 'web';
 
+// A push that arrives while the app is open on screen is hidden unless the app
+// says to show it: that is the library's default. A coach on the Coach tab when
+// a family asks for a time would never see the alert, banner or list. Set here,
+// at load, because the root layout imports this file before anything renders.
+// Sound stays on: Android shows no banner without it.
+if (SUPPORTED) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
 /**
  * Sends someone to the screen a notification was about.
  *
