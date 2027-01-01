@@ -3,13 +3,22 @@ import { useFocusEffect } from 'expo-router';
 import { meetingButtonHint, nextMeeting } from './meetings';
 import { isSupabaseConfigured, supabase } from './supabase';
 
+export type MeetingStatus = {
+  /** The short line, such as "3 open times" or "Next: Tomorrow 7:00 PM". */
+  hint: string;
+  /** Times anyone could book right now. */
+  openCount: number;
+  /** This runner's next meeting, if they have one. */
+  next: { starts_at: string; duration_minutes: number } | null;
+};
+
 /**
- * The line under a "Meet with Coach" button, for one runner. Re-read whenever
- * the screen comes back into view, so it is right after booking or cancelling.
- * Null until it has loaded, and always without a backend.
+ * Where a runner stands with "Meet with Coach". Re-read whenever the screen
+ * comes back into view, so it is right after booking or cancelling. Null until
+ * it has loaded, and always without a backend.
  */
-export function useMeetingHint(athleteId: string | null | undefined, refreshKey = 0): string | null {
-  const [hint, setHint] = useState<string | null>(null);
+export function useMeetingStatus(athleteId: string | null | undefined, refreshKey = 0): MeetingStatus | null {
+  const [status, setStatus] = useState<MeetingStatus | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -42,7 +51,8 @@ export function useMeetingHint(athleteId: string | null | undefined, refreshKey 
         const next = nextMeeting(
           ((booked.data as { starts_at: string; duration_minutes: number }[] | null) ?? [])
         );
-        setHint(meetingButtonHint(next, open.count ?? 0));
+        const openCount = open.count ?? 0;
+        setStatus({ hint: meetingButtonHint(next, openCount), openCount, next });
       })();
 
       return () => {
@@ -51,5 +61,10 @@ export function useMeetingHint(athleteId: string | null | undefined, refreshKey 
     }, [athleteId, refreshKey])
   );
 
-  return hint;
+  return status;
+}
+
+/** The line under a "Meet with Coach" button, for one runner. */
+export function useMeetingHint(athleteId: string | null | undefined, refreshKey = 0): string | null {
+  return useMeetingStatus(athleteId, refreshKey)?.hint ?? null;
 }

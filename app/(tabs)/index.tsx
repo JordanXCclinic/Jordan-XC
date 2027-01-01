@@ -23,7 +23,8 @@ import { planPositionToday } from '../../lib/training';
 import { heatAndHip } from '../../lib/race';
 import { meetingUnderway, nextMeeting } from '../../lib/meetings';
 import { fetchShared, type MeetingAttachment } from '../../lib/meetingFiles';
-import { useMeetingHint } from '../../lib/useMeetingHint';
+import { useMeetingStatus } from '../../lib/useMeetingHint';
+import { MeetCoachButton } from '../../components/MeetCoachButton';
 import { SharedList } from '../../components/SharedItems';
 import { openDirections } from '../../lib/maps';
 import { ANNOUNCEMENT_COLUMNS,
@@ -57,7 +58,7 @@ export default function Home() {
   const [callShared, setCallShared] = useState<MeetingAttachment[]>([]);
   const scrollRef = useRef<ScrollView>(null);
   const [hintKey, setHintKey] = useState(0);
-  const meetingHint = useMeetingHint(activeAthleteId, hintKey);
+  const meetingStatus = useMeetingStatus(activeAthleteId, hintKey);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) return;
@@ -228,15 +229,8 @@ export default function Home() {
         </Card>
       ) : null}
 
-      <View style={styles.quickRow}>
-        <QuickAction
-          icon="chatbubbles"
-          label="Meet with Coach"
-          hint={meetingHint}
-          onPress={() => router.push('/meetings')}
-        />
-        <QuickAction icon="images" label="Clinic photos" onPress={() => router.push('/photos')} />
-      </View>
+      {/* Clinic photos are on the Profile tab, so Home keeps only this. */}
+      <MeetCoachButton status={meetingStatus} />
 
       <SectionHeader title="Announcements" />
 
@@ -381,45 +375,6 @@ function CallCard({ slot, shared }: { slot: MeetingSlot; shared: MeetingAttachme
   );
 }
 
-function QuickAction({
-  icon,
-  label,
-  hint,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  /** A short second line, such as "3 open times". */
-  hint?: string | null;
-  onPress: () => void;
-}) {
-
-  const c = useTheme();
-
-  const styles = useThemedStyles(makeStyles);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={hint ? `${label}, ${hint}` : label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.quick, pressed && styles.quickPressed]}
-    >
-      <View style={styles.quickIcon}>
-        <Ionicons name={icon} size={20} color={c.primary} />
-      </View>
-      <View style={styles.quickText}>
-        <Text style={styles.quickLabel}>{label}</Text>
-        {hint ? (
-          <Text style={styles.quickHint} numberOfLines={1}>
-            {hint}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
   hero: {
@@ -505,30 +460,6 @@ const makeStyles = (c: Palette) =>
   raceEventMeta: { ...type.caption, color: c.textMuted, fontWeight: '400' },
   metaRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, flexWrap: 'wrap' },
   workoutBody: { ...type.body, color: c.textMuted, marginTop: spacing.sm },
-  quickRow: { flexDirection: 'row', gap: spacing.md },
-  quick: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: c.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.md,
-  },
-  quickPressed: { opacity: 0.85 },
-  quickIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.pill,
-    backgroundColor: c.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickText: { alignItems: 'center', gap: 2 },
-  quickLabel: { ...type.label, color: c.text, textAlign: 'center' },
-  quickHint: { ...type.caption, color: c.primary, textAlign: 'center' },
   pinRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.sm },
   pinLabel: { ...type.overline, color: c.accent },
   announcementHead: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },

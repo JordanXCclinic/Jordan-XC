@@ -33,6 +33,8 @@ export const lightColors = {
   accent: brand.red,
   accentDeep: '#9E2632',
   accentTint: '#FAEAEC',
+  /** Filled red with white on top: the one count on a screen nobody should miss. */
+  accentSurface: brand.red,
 
   background: brand.white,
   /** Cards and inputs sit on this, a lightened logo grey. */
@@ -78,6 +80,9 @@ export const darkColors: Palette = {
   accent: '#F2707E',
   accentDeep: '#F79AA4',
   accentTint: '#2E1620',
+  // Not the lightened red, for the same reason as dangerSurface: white on it
+  // would be 2.8:1.
+  accentSurface: '#B62A38',
 
   background: '#080D18',
   surface: '#101A2E',
