@@ -45,10 +45,11 @@ tags. Numbers that count up have the number twice, e.g.
 - The scroll effects use a newer browser feature (Chrome, Edge and recent
   Safari). Other browsers show everything else and skip those parts.
 - If a visitor's phone or computer is set to reduce motion, nothing moves.
-- The site header is see-through and sits over the top section. The page
-  leaves room for it, sized from the header settings (56px logo with 1.5vw
-  padding on computers, 32px logo with 6vw on phones). If those settings
-  change, change `--jx-head` in the code to match.
+- The site header sits over the top section and stays on screen while you
+  scroll. The page leaves room for it using the height Squarespace measures
+  (header and announcement bar together), so changing the header or turning
+  the announcement bar on or off needs no change here. Once the page scrolls,
+  the header gets a solid navy backing so words never show through the menu.
 
 ### Editing the source
 

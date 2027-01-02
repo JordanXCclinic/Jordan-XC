@@ -6,8 +6,15 @@
 .page-section:has(.jx-hero) .content-wrapper,.page-section:has(.jx-hero) .content,.page-section:has(.jx-hero) .fluid-engine,.fe-block:has(.jx-hero),.sqs-block:has(.jx-hero),.sqs-block-content:has(.jx-hero){overflow:visible!important;padding:0!important}
 .fe-block:has(.jx-hero){grid-area:1/1/-1/-1!important}
 body{overflow-x:clip}
-#jx-hero{--jx-red:#c9102e;--jx-ink:#f5f7fb;--jx-muted:rgba(225,232,246,.74);--jx-head:0px;--jx-w:min(46vw,640px);--jx-step:calc(var(--jx-w)*.0055);position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:max(640px,min(100svh,940px));display:flex;flex-direction:column;color:var(--jx-ink);background:radial-gradient(60% 70% at 72% 42%,#1a428f 0%,rgba(17,47,112,.55) 38%,rgba(6,20,54,0) 72%),linear-gradient(180deg,#071739 0%,#050f29 62%,#030a1d 100%);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif;text-align:left}
-body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
+/* The header stays on screen while scrolling. Once the page moves it gets a
+   solid navy backing, so words scrolling under it never show through the menu.
+   Squarespace adds "shrink" to it as soon as the page is scrolled. */
+body:has(#jx-hero) .header.shrink .header-announcement-bar-wrapper{background:rgba(5,15,41,.95)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(255,255,255,.08),0 12px 28px -14px rgba(0,0,0,.7)}
+body:has(#jx-hero) .header .header-announcement-bar-wrapper{transition:background-color .25s ease,box-shadow .25s ease}
+#jx-hero{--jx-red:#c9102e;--jx-ink:#f5f7fb;--jx-muted:rgba(225,232,246,.74);--jx-head-guess:0px;--jx-head:var(--sqs-first-section-header-offset,var(--jx-head-guess));--jx-w:min(46vw,640px);--jx-step:calc(var(--jx-w)*.0055);position:relative;isolation:isolate;overflow:hidden;width:100%;min-height:max(640px,min(100svh,940px));display:flex;flex-direction:column;color:var(--jx-ink);background:radial-gradient(60% 70% at 72% 42%,#1a428f 0%,rgba(17,47,112,.55) 38%,rgba(6,20,54,0) 72%),linear-gradient(180deg,#071739 0%,#050f29 62%,#030a1d 100%);font-family:'Epilogue','Helvetica Neue',Arial,sans-serif;text-align:left}
+/* Room for the site header and announcement bar: Squarespace measures them and
+   hands the first section the height. The guess is only for when it does not. */
+body.tweak-transparent-header #jx-hero{--jx-head-guess:calc(60px + 3vw)}
 #jx-hero *,#jx-hero *::before,#jx-hero *::after{box-sizing:border-box}
 #jx-hero .jx-defs{position:absolute;width:0;height:0;overflow:hidden}
 
@@ -94,6 +101,7 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 #jx-hero .jx-stat dt{margin:0!important;font-family:'Epilogue','Helvetica Neue',Arial,sans-serif!important;font-size:13px!important;line-height:1.3!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--jx-muted)!important}
 #jx-hero .jx-cue{position:absolute;left:50%;bottom:22px;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--jx-muted);pointer-events:none}
 #jx-hero .jx-cue span{width:1px;height:34px;background:linear-gradient(rgba(255,255,255,0),#fff);animation:jx-cue 1.8s ease-in-out infinite;transform-origin:top}
+@media (max-height:760px){#jx-hero .jx-cue{display:none}}
 @keyframes jx-cue{0%{transform:scaleY(0);opacity:0}40%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1) translateY(12px);opacity:0}}
 #jx-hero .jx-kicker,#jx-hero .jx-title,#jx-hero .jx-lede,#jx-hero .jx-actions,#jx-hero .jx-stats{animation:jx-rise .9s cubic-bezier(.2,.7,.2,1) both}
 #jx-hero .jx-title{animation-delay:.08s}
@@ -114,7 +122,7 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 #jx-hero .jx-stat dt{font-size:11px!important}
 #jx-hero .jx-cue{display:none}
 }
-@media (max-width:767px){body.tweak-transparent-header #jx-hero{--jx-head:calc(36px + 12vw)}}
+@media (max-width:767px){body.tweak-transparent-header #jx-hero{--jx-head-guess:calc(36px + 12vw)}}
 @media (max-width:480px){#jx-page .jx-actions .jx-btn{flex:1 1 100%;justify-content:center}}
 
 /* Scrolling: the runners pull apart and race ahead (browsers that support it). */
@@ -124,16 +132,11 @@ body.tweak-transparent-header #jx-hero{--jx-head:calc(60px + 3vw)}
 #jx-hero .jx-r--w{animation:jx-run-w linear both;animation-timeline:scroll(root);animation-range:0 100vh}
 #jx-hero .jx-r--r{animation:jx-run-r linear both;animation-timeline:scroll(root);animation-range:0 100vh}
 #jx-hero .jx-cue{animation:jx-gone linear both;animation-timeline:scroll(root);animation-range:0 25vh}
-@media (min-width:901px) and (min-aspect-ratio:5/4){
-#jx-hero .jx-copy{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 85vh}
-#jx-hero .jx-foot{animation:jx-up linear both;animation-timeline:scroll(root);animation-range:0 70vh}
-}
 }
 @keyframes jx-turn{to{transform:translateY(-6%) rotateY(18deg) scale(1.14)}}
 @keyframes jx-run-n{to{transform:translate3d(calc(var(--jx-w)*.34),0,calc(var(--jx-w)*.1))}}
 @keyframes jx-run-w{to{transform:translate3d(calc(var(--jx-w)*.21),0,calc(var(--jx-w)*.01))}}
 @keyframes jx-run-r{to{transform:translate3d(calc(var(--jx-w)*.1),0,calc(var(--jx-w)*-.08))}}
-@keyframes jx-up{to{opacity:0;transform:translateY(-70px)}}
 @keyframes jx-gone{to{opacity:0}}
 
 /* ===== The rest of the page ===== */
