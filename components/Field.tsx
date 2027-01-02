@@ -143,11 +143,13 @@ export function SwitchRow({
   hint,
   value,
   onValueChange,
+  disabled,
 }: {
   label: string;
   hint?: string;
   value: boolean;
   onValueChange: (next: boolean) => void;
+  disabled?: boolean;
 }) {
 
   const c = useTheme();
@@ -163,6 +165,7 @@ export function SwitchRow({
       <Switch
         value={value}
         onValueChange={onValueChange}
+        disabled={disabled}
         trackColor={{ true: c.primary, false: c.borderStrong }}
         thumbColor={c.background}
         accessibilityLabel={label}

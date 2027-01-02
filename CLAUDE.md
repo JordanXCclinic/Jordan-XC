@@ -58,7 +58,10 @@ two roles differ only in their label. A coach brings on another coach with
 `create_coach_code()`, a single-use code whose role is `coach`, so the role still
 arrives through `redeem_invite_code()`. `athlete` is a clinic participant. `private_client`
 is a one-on-one coaching client — a distinct role, not a separate app or login
-system. `parent` is a guardian linked to an athlete via `guardian_links`.
+system. A one-on-one client who also signs up for the summer clinic keeps that
+role: staff switch on `profiles.in_clinic` through `set_in_clinic()` (Coach →
+Roster), and `can_see_audience()` then shows them and their parents clinic
+content as well. `parent` is a guardian linked to an athlete via `guardian_links`.
 
 `isCoach()` in `lib/types.ts` is the single check for staff permission. The Coach
 tab is hidden via `href: null` for everyone else, and the screen re-checks the

@@ -19,6 +19,13 @@ export type Profile = {
   notification_prefs: NotificationPrefs | null;
   /** A runner without a phone, whose account their parent set up and runs. */
   managed: boolean;
+  /**
+   * A one-on-one client who is also in the summer clinic (0044), so they and
+   * their parents see clinic content too. Not in PROFILE_COLUMNS: only the
+   * roster reads it, in a query of its own, so a database without the column
+   * yet costs the roster a badge rather than every screen its profile.
+   */
+  in_clinic?: boolean;
 };
 
 export const PROFILE_COLUMNS =

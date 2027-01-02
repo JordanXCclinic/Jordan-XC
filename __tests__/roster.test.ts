@@ -22,6 +22,13 @@ describe('roster', () => {
     expect(filterRoster(runners, 'all')).toHaveLength(4);
   });
 
+  it('counts a one-on-one client in the clinic under both', () => {
+    const both = runners.map((x) => (x.id === 'e' ? { ...x, in_clinic: true } : x));
+    expect(filterRoster(both, 'private').map((x) => x.id)).toEqual(['e', 'j']);
+    expect(filterRoster(both, 'clinic').map((x) => x.id)).toEqual(['a', 'e', 'n']);
+    expect(filterRoster(both, 'all')).toHaveLength(4);
+  });
+
   it('sorts by first name, last name and class year', () => {
     expect(sortRoster(runners, 'first', []).map((x) => x.id)).toEqual(['a', 'e', 'j', 'n']);
     expect(sortRoster(runners, 'last', []).map((x) => x.id)).toEqual(['e', 'j', 'n', 'a']);

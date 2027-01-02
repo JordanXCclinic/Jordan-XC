@@ -12,9 +12,10 @@ import { Avatar } from '../../../../components/Avatar';
 import { Badge } from '../../../../components/Badge';
 import { Button } from '../../../../components/Button';
 import { Card } from '../../../../components/Card';
+import { SwitchRow } from '../../../../components/Field';
 import { EmptyState, LoadingState, Screen, SectionHeader } from '../../../../components/Screen';
 import { confirmDestructive } from '../../../../lib/confirm';
-import { roleLabel } from '../../../../lib/format';
+import { firstName, roleLabel } from '../../../../lib/format';
 import { isSupabaseConfigured, supabase } from '../../../../lib/supabase';
 import { PROFILE_COLUMNS, type AppRole, type Profile } from '../../../../lib/types';
 import { spacing, type, type Palette } from '../../../../lib/theme';
@@ -44,6 +45,10 @@ export default function AthleteDetail() {
   const [loading, setLoading] = useState(true);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  /** Null until known, or when the database has no such setting yet (0044). */
+  const [inClinic, setInClinic] = useState<boolean | null>(null);
+  const [savingClinic, setSavingClinic] = useState(false);
+  const [clinicError, setClinicError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured || !id) {
@@ -52,7 +57,7 @@ export default function AthleteDetail() {
     }
     setLoading(true);
 
-    const [{ data: row }, { data: links }, { data: assigned }] = await Promise.all([
+    const [{ data: row }, { data: links }, { data: assigned }, clinic] = await Promise.all([
       supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', id).maybeSingle(),
       supabase.from('guardian_links').select('guardian_id').eq('athlete_id', id),
       supabase
@@ -62,9 +67,13 @@ export default function AthleteDetail() {
         .order('starts_on', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // Asked on its own, so a database without 0044 yet hides only the switch.
+      supabase.from('profiles').select('in_clinic').eq('id', id).maybeSingle(),
     ]);
 
     setAthlete((row as Profile | null) ?? null);
+    const clinicRow = clinic.data as { in_clinic: boolean } | null;
+    setInClinic(clinic.error || !clinicRow ? null : clinicRow.in_clinic);
 
     const current = assigned as AssignmentRow | null;
     const plan = Array.isArray(current?.training_plans)
@@ -101,6 +110,22 @@ export default function AthleteDetail() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function changeInClinic(next: boolean) {
+    if (!athlete || savingClinic) return;
+    setClinicError(null);
+    setSavingClinic(true);
+    setInClinic(next);
+    const { error } = await supabase.rpc('set_in_clinic', {
+      p_athlete: athlete.id,
+      p_in_clinic: next,
+    });
+    setSavingClinic(false);
+    if (error) {
+      setInClinic(!next);
+      setClinicError(error.message);
+    }
+  }
 
   async function removeFromClinic() {
     if (!athlete) return;
@@ -168,10 +193,15 @@ export default function AthleteDetail() {
           <Avatar name={athlete.full_name} size={56} />
           <View style={styles.identityText}>
             <Text style={styles.name}>{athlete.full_name}</Text>
-            <Badge
-              label={roleLabel(athlete.role)}
-              tone={athlete.role === 'private_client' ? 'primary' : 'neutral'}
-            />
+            <View style={styles.badges}>
+              <Badge
+                label={roleLabel(athlete.role)}
+                tone={athlete.role === 'private_client' ? 'primary' : 'neutral'}
+              />
+              {athlete.role === 'private_client' && inClinic ? (
+                <Badge label="Also in clinic" tone="success" />
+              ) : null}
+            </View>
           </View>
         </View>
         {athlete.phone ? (
@@ -185,6 +215,19 @@ export default function AthleteDetail() {
           </Pressable>
         ) : null}
       </Card>
+
+      {athlete.role === 'private_client' && inClinic !== null ? (
+        <Card>
+          <SwitchRow
+            label="Also in the summer clinic"
+            hint={`${firstName(athlete.full_name)} and their parents see clinic practices, announcements, lessons and photos, and get clinic alerts. Their one-on-one plan and meetings stay the same.`}
+            value={inClinic}
+            onValueChange={(next) => void changeInClinic(next)}
+            disabled={savingClinic}
+          />
+          {clinicError ? <Text style={styles.clinicError}>{clinicError}</Text> : null}
+        </Card>
+      ) : null}
 
       <SectionHeader
         title="Profile"
@@ -257,6 +300,8 @@ const makeStyles = (c: Palette) =>
   StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   identityText: { flex: 1, gap: spacing.sm },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  clinicError: { ...type.caption, color: c.danger, marginTop: spacing.sm },
   name: { ...type.title, color: c.text },
   call: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   callText: { ...type.bodyStrong, color: c.primary },

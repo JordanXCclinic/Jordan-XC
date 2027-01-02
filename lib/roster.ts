@@ -11,6 +11,8 @@ type Runner = {
   full_name: string;
   role: string;
   graduation_year: number | null;
+  /** A one-on-one client also in the summer clinic, who shows under both. */
+  in_clinic?: boolean;
 };
 
 const byText = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base' });
@@ -23,7 +25,8 @@ export function lastName(fullName: string): string {
 
 export function filterRoster<R extends Runner>(runners: R[], filter: RosterFilter): R[] {
   if (filter === 'private') return runners.filter((r) => r.role === 'private_client');
-  if (filter === 'clinic') return runners.filter((r) => r.role === 'athlete');
+  if (filter === 'clinic')
+    return runners.filter((r) => r.role === 'athlete' || (r.role === 'private_client' && r.in_clinic));
   return runners;
 }
 

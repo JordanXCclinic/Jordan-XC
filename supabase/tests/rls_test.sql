@@ -3074,3 +3074,113 @@ begin
   end if;
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- A one-on-one client also in the summer clinic (0044).
+--
+-- Lena (cccc…) is a one-on-one client with parent Jo (dddd…1111); Maya
+-- (dddd…) is another one-on-one client. Staff mark Lena as in the clinic,
+-- and she and Jo see clinic content on top of her own; Maya still does not.
+-- The coach is the one from the meeting tests (c9…0004): the first coach
+-- deleted their account earlier on.
+-- ---------------------------------------------------------------------------
+
+set role authenticated;
+
+select set_config('request.jwt.claim.sub', :solo, false);
+do $$
+begin
+  update profiles set in_clinic = true where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+  raise notice 'FAIL: a client put themselves in the clinic';
+exception when insufficient_privilege then
+  raise notice 'PASS: a client cannot put themselves in the clinic';
+end $$;
+do $$
+begin
+  perform set_in_clinic('cccccccc-cccc-cccc-cccc-cccccccccccc', true);
+  raise notice 'FAIL: a client used set_in_clinic()';
+exception when others then
+  raise notice 'PASS: only coaches can use set_in_clinic()';
+end $$;
+
+select set_config('request.jwt.claim.sub', :soloparent, false);
+do $$
+begin
+  perform set_in_clinic('cccccccc-cccc-cccc-cccc-cccccccccccc', true);
+  raise notice 'FAIL: a parent put their runner in the clinic';
+exception when others then
+  raise notice 'PASS: a parent cannot put their runner in the clinic';
+end $$;
+
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000004', false);
+do $$
+begin
+  perform set_in_clinic('22222222-2222-2222-2222-222222222222', true);
+  raise notice 'FAIL: set_in_clinic() changed a clinic athlete';
+exception when others then
+  raise notice 'PASS: set_in_clinic() is only for one-on-one clients';
+end $$;
+do $$
+begin
+  if (set_in_clinic('cccccccc-cccc-cccc-cccc-cccccccccccc', true)).in_clinic
+     and (select role from profiles where id = 'cccccccc-cccc-cccc-cccc-cccccccccccc') = 'private_client'
+  then raise notice 'PASS: a coach puts a one-on-one client in the clinic, role unchanged';
+  else raise notice 'FAIL: set_in_clinic() did not set the flag, or changed the role';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', :solo, false);
+do $$
+declare n_clinic int; n_private int; n_practice int; n_staff int;
+begin
+  select count(*) into n_clinic from announcements where id = 'd0000000-0000-0000-0000-000000000001';
+  select count(*) into n_private from announcements where id = 'd0000000-0000-0000-0000-000000000002';
+  select count(*) into n_practice from practices where id = 'd0000000-0000-0000-0000-000000000011';
+  select count(*) into n_staff from announcements where id = 'd0000000-0000-0000-0000-000000000003';
+  if n_clinic = 1 and n_private = 1 and n_practice = 1 and n_staff = 0
+  then raise notice 'PASS: a client in the clinic sees clinic and one-on-one content, not staff';
+  else raise notice 'FAIL: client in the clinic saw clinic %, private %, practice %, staff %',
+       n_clinic, n_private, n_practice, n_staff;
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', :soloparent, false);
+do $$
+begin
+  if (select count(*) from announcements where id = 'd0000000-0000-0000-0000-000000000001') = 1
+  then raise notice 'PASS: their parent sees clinic content too';
+  else raise notice 'FAIL: the parent of a client in the clinic did not see clinic content';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', :solo2, false);
+do $$
+begin
+  if (select count(*) from announcements where id = 'd0000000-0000-0000-0000-000000000001') = 0
+  then raise notice 'PASS: other one-on-one clients still see no clinic content';
+  else raise notice 'FAIL: another one-on-one client saw clinic content';
+  end if;
+end $$;
+
+reset role;
+do $$
+begin
+  if exists (select 1 from push_recipients('clinic', 'announcements')
+              where profile_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc')
+  then raise notice 'PASS: clinic alerts reach a client in the clinic';
+  else raise notice 'FAIL: a client in the clinic gets no clinic alerts';
+  end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'c9000000-0000-0000-0000-000000000004', false);
+select set_in_clinic(:solo, false) is not null as switched_off \gset
+select set_config('request.jwt.claim.sub', :solo, false);
+do $$
+begin
+  if (select count(*) from announcements where id = 'd0000000-0000-0000-0000-000000000001') = 0
+  then raise notice 'PASS: switching it off takes clinic content away again';
+  else raise notice 'FAIL: clinic content stayed after switching it off';
+  end if;
+end $$;
+reset role;

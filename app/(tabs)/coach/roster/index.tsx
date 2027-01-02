@@ -98,7 +98,7 @@ export default function Roster() {
       return;
     }
     if (!loadedOnce.current) setLoading(true);
-    const [{ data }, { data: waitingRows }, { data: orderRows }] = await Promise.all([
+    const [{ data }, { data: waitingRows }, { data: orderRows }, { data: clinicRows }] = await Promise.all([
       supabase
         .from('profiles')
         .select(PROFILE_COLUMNS)
@@ -106,8 +106,13 @@ export default function Roster() {
         .order('full_name'),
       supabase.rpc('runners_waiting_for_set_up'),
       supabase.from('roster_order').select('athlete_id').order('position'),
+      // Asked on its own, so a database without 0044 yet loses only this.
+      supabase.from('profiles').select('id').eq('in_clinic', true),
     ]);
-    setAthletes((data as Profile[] | null) ?? []);
+    const inClinic = new Set(((clinicRows as { id: string }[] | null) ?? []).map((row) => row.id));
+    setAthletes(
+      ((data as Profile[] | null) ?? []).map((row) => ({ ...row, in_clinic: inClinic.has(row.id) }))
+    );
     setOrder(((orderRows as { athlete_id: string }[] | null) ?? []).map((row) => row.athlete_id));
     setWaiting(
       ((waitingRows as Waiting[] | null) ?? []).sort((a, b) => a.runner_name.localeCompare(b.runner_name))
@@ -215,6 +220,9 @@ export default function Roster() {
               <View style={styles.badges}>
                 {athlete.role === 'private_client' ? (
                   <Badge label="One-on-one" tone="primary" />
+                ) : null}
+                {athlete.role === 'private_client' && athlete.in_clinic ? (
+                  <Badge label="Also in clinic" tone="success" />
                 ) : null}
                 {athlete.managed ? (
                   // Nobody signs in as a runner without a phone, so "setup
