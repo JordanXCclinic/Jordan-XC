@@ -6,6 +6,8 @@ import { supabase } from './supabase';
 
 export type NotificationPrefs = {
   announcements: boolean;
+  /** Quick reminders a coach sends straight to phones (0045). */
+  coach_reminders: boolean;
   practices: boolean;
   workouts: boolean;
   learn: boolean;
@@ -17,6 +19,7 @@ export type NotificationPrefs = {
 /** Everything on: what a new member starts with once they allow notifications. */
 export const DEFAULT_PREFS: NotificationPrefs = {
   announcements: true,
+  coach_reminders: true,
   practices: true,
   workouts: true,
   learn: true,
@@ -28,6 +31,10 @@ export const PREF_LABELS: Record<keyof NotificationPrefs, { title: string; hint:
   announcements: {
     title: 'Clinic news',
     hint: 'Practice changes and anything time-sensitive.',
+  },
+  coach_reminders: {
+    title: 'Coach reminders',
+    hint: 'Quick notes from the coaches, like what to bring tomorrow.',
   },
   practices: { title: 'Schedule changes', hint: 'When a practice is added or moved.' },
   workouts: { title: 'New workouts', hint: 'When a coach posts training for you.' },

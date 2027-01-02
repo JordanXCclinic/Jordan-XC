@@ -15,6 +15,7 @@ export default function CoachLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="codes" options={{ title: 'Clinic codes' }} />
       <Stack.Screen name="announcements" options={{ title: 'Announcements' }} />
+      <Stack.Screen name="reminders" options={{ title: 'Send a reminder' }} />
       <Stack.Screen name="practices" options={{ title: 'Schedule' }} />
       <Stack.Screen name="posts" options={{ title: 'Learn' }} />
       <Stack.Screen name="meetings" options={{ title: 'Meetings' }} />

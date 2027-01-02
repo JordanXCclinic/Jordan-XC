@@ -251,6 +251,24 @@ export default function CoachHome() {
           </Pressable>
         ))}
       </View>
+
+      {/* Last on the page, full width: a quick buzz to phones that is not
+          an announcement and never shows in the app. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Send a reminder"
+        onPress={() => router.push('/(tabs)/coach/reminders')}
+        style={({ pressed }) => [styles.feed, styles.remind, pressed && styles.pressed]}
+      >
+        <View style={styles.feedIcon}>
+          <Ionicons name="paper-plane" size={20} color={c.textInverse} />
+        </View>
+        <View style={styles.feedText}>
+          <Text style={styles.feedTitle}>Send a reminder</Text>
+          <Text style={styles.feedSubtitle}>A quick notification to phones. You choose who gets it.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.textFaint} />
+      </Pressable>
     </Screen>
   );
 }
@@ -316,6 +334,7 @@ const makeStyles = (c: Palette) =>
   feedTitle: { ...type.bodyStrong, color: c.text },
   feedSubtitle: { ...type.caption, color: c.textMuted, marginTop: 2 },
   raceIcon: { backgroundColor: c.dangerSurface },
+  remind: { marginTop: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tool: {
     flexGrow: 1,

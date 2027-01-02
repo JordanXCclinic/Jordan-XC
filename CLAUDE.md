@@ -125,3 +125,9 @@ only staff and that family see a **meeting request**, so it is not user-generate
 content. Booking, moving, cancelling and asking alert the coach, and families get a
 confirmation and an hour-before reminder; these go out from the database through
 `push_send()`, which is revoked from the app.
+
+A **reminder** is a quick push a coach sends from the bottom of the Coach tab —
+not an announcement, so nothing shows in the app. `send_reminder()` sends it to
+a group (with runners, parents, or both) or to runners picked by name, who
+always take their parents with them, so no coach messages a single minor
+alone. Staff alone can read the `coach_reminders` record of what went out.

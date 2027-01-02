@@ -3184,3 +3184,214 @@ begin
   end if;
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Coach reminders (0045).
+--
+-- Two coaches (…01 sends, …02 does not), a clinic runner and parent (…03,
+-- …04), a one-on-one runner and parent (…05, …06), and a clinic runner who
+-- switched coach reminders off (…07). Other tests' people have phones too,
+-- so the checks look only at these.
+-- ---------------------------------------------------------------------------
+
+reset role;
+insert into auth.users (id) values
+  ('a7000000-0000-0000-0000-000000000001'), ('a7000000-0000-0000-0000-000000000002'),
+  ('a7000000-0000-0000-0000-000000000003'), ('a7000000-0000-0000-0000-000000000004'),
+  ('a7000000-0000-0000-0000-000000000005'), ('a7000000-0000-0000-0000-000000000006'),
+  ('a7000000-0000-0000-0000-000000000007');
+insert into profiles (id, full_name, role, push_token) values
+  ('a7000000-0000-0000-0000-000000000001', 'Reese Carter', 'coach',          'ExponentPushToken[r-coach1]'),
+  ('a7000000-0000-0000-0000-000000000002', 'Dana Cole',    'coach',          'ExponentPushToken[r-coach2]'),
+  ('a7000000-0000-0000-0000-000000000003', 'Ari Shaw',     'athlete',        'ExponentPushToken[r-a]'),
+  ('a7000000-0000-0000-0000-000000000004', 'Pat Shaw',     'parent',         'ExponentPushToken[r-pa]'),
+  ('a7000000-0000-0000-0000-000000000005', 'Bo Lane',      'private_client', 'ExponentPushToken[r-b]'),
+  ('a7000000-0000-0000-0000-000000000006', 'Kim Lane',     'parent',         'ExponentPushToken[r-pb]'),
+  ('a7000000-0000-0000-0000-000000000007', 'Cy Park',      'athlete',        'ExponentPushToken[r-c]');
+update profiles set notification_prefs = notification_prefs || '{"coach_reminders": false}'::jsonb
+ where id = 'a7000000-0000-0000-0000-000000000007';
+insert into guardian_links (athlete_id, guardian_id) values
+  ('a7000000-0000-0000-0000-000000000003', 'a7000000-0000-0000-0000-000000000004'),
+  ('a7000000-0000-0000-0000-000000000005', 'a7000000-0000-0000-0000-000000000006');
+
+-- Who each choice reaches, by the last two digits of the id.
+create function pg_temp.reached(p_audience audience, p_athletes uuid[], p_reach text)
+returns text language sql as $$
+  select coalesce(string_agg(right(profile_id::text, 2), ',' order by profile_id), '')
+    from reminder_targets('a7000000-0000-0000-0000-000000000001', p_audience, p_athletes, p_reach)
+   where profile_id::text like 'a7000000-%';
+$$;
+
+do $$
+declare
+  v_a uuid[] := array['a7000000-0000-0000-0000-000000000003']::uuid[];
+begin
+  if pg_temp.reached('everyone', null, 'both') = '02,03,04,05,06'
+  then raise notice 'PASS: "everyone" reaches every phone but the sender''s and those switched off';
+  else raise notice 'FAIL: everyone reached %', pg_temp.reached('everyone', null, 'both');
+  end if;
+
+  if pg_temp.reached('clinic', null, 'both') = '03,04'
+     and pg_temp.reached('clinic', null, 'parents') = '04'
+     and pg_temp.reached('clinic', null, 'runners') = '03'
+  then raise notice 'PASS: a clinic reminder goes to runners, parents, or both, as chosen';
+  else raise notice 'FAIL: clinic reached %, parents %, runners %',
+       pg_temp.reached('clinic', null, 'both'), pg_temp.reached('clinic', null, 'parents'),
+       pg_temp.reached('clinic', null, 'runners');
+  end if;
+
+  if pg_temp.reached('private', null, 'both') = '05,06'
+     and pg_temp.reached('coaches', null, 'both') = '02'
+  then raise notice 'PASS: one-on-one and coaches-only reminders stay in their group';
+  else raise notice 'FAIL: private reached %, coaches %',
+       pg_temp.reached('private', null, 'both'), pg_temp.reached('coaches', null, 'both');
+  end if;
+
+  if pg_temp.reached(null, v_a, 'both') = '03,04'
+     and pg_temp.reached(null, v_a, 'parents') = '04'
+  then raise notice 'PASS: a picked runner''s reminder goes to them and their parents, or the parents';
+  else raise notice 'FAIL: picked reached %, parents %',
+       pg_temp.reached(null, v_a, 'both'), pg_temp.reached(null, v_a, 'parents');
+  end if;
+end $$;
+
+set role authenticated;
+
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  perform send_reminder('Free pizza', 'everyone', null, 'both');
+  raise notice 'FAIL: a runner sent a reminder';
+exception when others then
+  if sqlerrm like 'Only coaches%' then raise notice 'PASS: runners cannot send reminders';
+  else raise notice 'FAIL: runner send refused for the wrong reason: %', sqlerrm; end if;
+end $$;
+do $$
+begin
+  perform reminder_targets(null, 'everyone', null, 'both');
+  raise notice 'FAIL: the app could list who has a phone';
+exception when insufficient_privilege then
+  raise notice 'PASS: the app cannot list who has a phone';
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000004', false);
+do $$
+begin
+  perform reminder_reach('clinic', null, 'both');
+  raise notice 'FAIL: a parent counted phones';
+exception when others then
+  if sqlerrm like 'Only coaches%' then raise notice 'PASS: parents cannot use reminders at all';
+  else raise notice 'FAIL: parent refused for the wrong reason: %', sqlerrm; end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000001', false);
+do $$
+begin
+  insert into coach_reminders (sent_by, body, audience, reach)
+  values ('a7000000-0000-0000-0000-000000000001', 'Direct', 'everyone', 'both');
+  raise notice 'FAIL: the app wrote a reminder directly';
+exception when others then
+  raise notice 'PASS: reminders are only written through send_reminder()';
+end $$;
+do $$
+declare v coach_reminders;
+begin
+  if reminder_reach('clinic', null, 'parents') >= 1 then
+    raise notice 'PASS: a coach sees how many phones a reminder will reach';
+  else raise notice 'FAIL: the reach count was empty';
+  end if;
+  v := send_reminder('  Bring water and a hat tomorrow.  ', 'clinic', null, 'both');
+  if v.body = 'Bring water and a hat tomorrow.' and v.recipients >= 2 and v.audience = 'clinic'
+     and v.sent_by = 'a7000000-0000-0000-0000-000000000001'
+  then raise notice 'PASS: a coach sends a reminder, and it is recorded';
+  else raise notice 'FAIL: reminder row was %', row_to_json(v);
+  end if;
+end $$;
+do $$
+begin
+  perform send_reminder('Just you', null, array['a7000000-0000-0000-0000-000000000003']::uuid[], 'runners');
+  raise notice 'FAIL: a reminder went to a picked runner without their parents';
+exception when others then
+  if sqlerrm like '%also goes to their parents%'
+  then raise notice 'PASS: a picked runner''s reminder always goes to their parents too';
+  else raise notice 'FAIL: runners-only pick refused for the wrong reason: %', sqlerrm; end if;
+end $$;
+do $$
+begin
+  perform send_reminder('Hi', null, array['a7000000-0000-0000-0000-000000000004']::uuid[], 'both');
+  raise notice 'FAIL: a parent was picked as a runner';
+exception when others then
+  if sqlerrm like 'Pick runners%' then raise notice 'PASS: only runners can be picked';
+  else raise notice 'FAIL: parent pick refused for the wrong reason: %', sqlerrm; end if;
+end $$;
+do $$
+declare v_empty text; v_long text;
+begin
+  begin
+    perform send_reminder('   ', 'everyone', null, 'both');
+  exception when others then v_empty := sqlerrm;
+  end;
+  begin
+    perform send_reminder(repeat('x', 241), 'everyone', null, 'both');
+  exception when others then v_long := sqlerrm;
+  end;
+  if v_empty like 'Write the reminder%' and v_long like 'Keep a reminder under 240%'
+  then raise notice 'PASS: a reminder must be 1 to 240 characters';
+  else raise notice 'FAIL: empty gave %, long gave %', v_empty, v_long;
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000003', false);
+do $$
+begin
+  if (select count(*) from coach_reminders) = 0
+  then raise notice 'PASS: families never see the record of reminders';
+  else raise notice 'FAIL: a runner read the reminders record';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000002', false);
+do $$
+begin
+  if (select count(*) from coach_reminders where sent_by = 'a7000000-0000-0000-0000-000000000001') = 1
+  then raise notice 'PASS: every coach sees what the others sent';
+  else raise notice 'FAIL: another coach could not see the record';
+  end if;
+end $$;
+
+reset role;
+do $$
+declare v jsonb;
+begin
+  select messages into v from push_outbox order by id desc limit 1;
+  if v @> '[{"to": "ExponentPushToken[r-a]", "title": "Coach Reese", "body": "Bring water and a hat tomorrow."}]'
+     and v @> '[{"to": "ExponentPushToken[r-pa]"}]'
+     and not v @> '[{"to": "ExponentPushToken[r-c]"}]'
+     and not v @> '[{"to": "ExponentPushToken[r-coach1]"}]'
+     and not v @> '[{"to": "ExponentPushToken[r-b]"}]'
+  then raise notice 'PASS: the push says who it is from and goes only where it should';
+  else raise notice 'FAIL: the push was %', v;
+  end if;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', 'a7000000-0000-0000-0000-000000000001', false);
+-- Nine more make ten in the hour; the eleventh is refused.
+do $$
+declare v_error text;
+begin
+  for i in 1..9 loop
+    perform send_reminder('Reminder ' || i, 'coaches', null, 'both');
+  end loop;
+  begin
+    perform send_reminder('One too many', 'coaches', null, 'both');
+  exception when others then v_error := sqlerrm;
+  end;
+  if v_error like 'That is 10 reminders%'
+     and (select count(*) from coach_reminders
+           where sent_by = 'a7000000-0000-0000-0000-000000000001') = 10
+  then raise notice 'PASS: at most 10 reminders an hour';
+  else raise notice 'FAIL: the eleventh reminder gave %', coalesce(v_error, 'no error');
+  end if;
+end $$;
+reset role;

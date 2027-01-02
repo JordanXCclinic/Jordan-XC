@@ -13,6 +13,26 @@ import { Alert, Platform } from 'react-native';
  * suppressed returns false, which leaves the record alone — the safe way to
  * fail for a delete.
  */
+/**
+ * Asks before something that cannot be taken back but is not a delete, such
+ * as sending a notification. The same dialog, with an ordinary button.
+ */
+export function confirmAction(title: string, message: string, confirmLabel: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined' || typeof window.confirm !== 'function') {
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+  }
+
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: confirmLabel, onPress: () => resolve(true) },
+    ]);
+  });
+}
+
 export function confirmDestructive(
   title: string,
   message: string,
